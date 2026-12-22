@@ -328,6 +328,45 @@ public final class BentoTheme {
 		context.fill(cx - 4, cy + 3, cx + 5, cy + 4, withAlpha(color, 0.72f));
 	}
 
+	/**
+	 * Draws a minimalist 10x9 monitor icon representing video settings.
+	 */
+	public static void drawVideoIcon(DrawContext context, int cx, int cy, int color) {
+		int left = cx - 5;
+		int top = cy - 4;
+		int right = cx + 5;
+		int bottom = cy + 2;
+
+		// Screen outline
+		context.fill(left, top, right, top + 1, color);
+		context.fill(left, bottom - 1, right, bottom, color);
+		context.fill(left, top, left + 1, bottom, color);
+		context.fill(right - 1, top, right, bottom, color);
+
+		// Stand stem & base
+		context.fill(cx - 1, bottom, cx + 1, bottom + 2, color);
+		context.fill(cx - 3, bottom + 2, cx + 3, bottom + 3, color);
+	}
+
+	/**
+	 * Draws a minimalist speaker cone and sound waves icon representing audio settings.
+	 */
+	public static void drawSoundIcon(DrawContext context, int cx, int cy, int color) {
+		// Speaker body
+		context.fill(cx - 5, cy - 1, cx - 3, cy + 2, color);
+		// Cone flare
+		context.fill(cx - 3, cy - 2, cx - 2, cy + 3, color);
+		context.fill(cx - 2, cy - 3, cx - 1, cy + 4, color);
+		context.fill(cx - 1, cy - 4, cx, cy + 5, color);
+
+		// Inner wave arc
+		context.fill(cx + 2, cy - 1, cx + 3, cy + 2, withAlpha(color, 0.85f));
+		// Outer wave arc
+		context.fill(cx + 4, cy - 2, cx + 5, cy + 3, withAlpha(color, 0.65f));
+		context.fill(cx + 3, cy - 3, cx + 4, cy - 2, withAlpha(color, 0.65f));
+		context.fill(cx + 3, cy + 3, cx + 4, cy + 4, withAlpha(color, 0.65f));
+	}
+
 	public static void drawSoftGlow(DrawContext context, int x, int y, int width, int height, int radius, float intensity) {
 		if (intensity <= 0.01f) {
 			return;
