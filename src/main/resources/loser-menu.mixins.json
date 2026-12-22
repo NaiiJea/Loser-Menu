@@ -3,6 +3,7 @@
 	"package": "dev.naiijea.losermenu.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"GlyphAtlasTextureMixin",
 		"MinecraftClientMixin"
 	],
 	"injectors": {

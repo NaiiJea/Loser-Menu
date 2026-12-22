@@ -141,17 +141,14 @@ public final class BentoTheme {
 		boolean isLeft,
 		boolean isBottom
 	) {
-		int layers = 6;
-		int color = (VIGNETTE_CORNER_ALPHA << 24) | 0x05070C;
-		for (int i = 0; i < layers; i++) {
-			float t = 1.0f - ((float) i / (layers * 1.1f));
-			int w = Math.max(1, Math.round(radiusX * t));
-			int h = Math.max(1, Math.round(radiusY * t));
-			int x = isLeft ? anchorX : anchorX - w;
-			int y = isBottom ? anchorY - h : anchorY;
-			int r = Math.min(w, h) / 2;
-			fillRoundedRect(context, x - (isLeft ? r : 0), y - (isBottom ? 0 : r), w + r, h + r, r, color);
-		}
+		float w = Math.max(24.0f, radiusX * 0.72f);
+		float h = Math.max(24.0f, radiusY * 0.72f);
+		float feather = Math.max(w, h) * 0.65f;
+		float x = isLeft ? anchorX - w * 0.35f : anchorX - w * 0.65f;
+		float y = isBottom ? anchorY - h * 0.65f : anchorY - h * 0.35f;
+		float r = Math.min(w, h) * 0.5f;
+		int color = (0x36 << 24) | 0x05070C;
+		SdfRenderer.drawSoftShadow(context, x, y, w, h, r, feather, color);
 	}
 
 	public static int withAlpha(int color, float alphaScale) {
@@ -213,21 +210,19 @@ public final class BentoTheme {
 		drawSoftShadow(context, x, y, width, height, clampedRadius);
 		fillRoundedRect(context, x, y, width, height, clampedRadius, bgColor);
 
-		// Subtle frosted sheen across the upper half of the panel
-		int sheenHeight = Math.max(2, height / 2);
-		int sheenInset = Math.max(1, clampedRadius / 2);
-		if (width > sheenInset * 2 && sheenHeight > 1) {
-			context.fillGradient(
-				x + sheenInset,
-				y + 1,
-				x + width - sheenInset,
-				y + 1 + sheenHeight,
-				GLASS_SHEEN_TOP,
-				GLASS_SHEEN_BOTTOM
-			);
-		}
+		// Subtle frosted sheen clipped smoothly to the panel's rounded corners
+		SdfRenderer.fillRoundedRectGradient(
+			context,
+			x,
+			y,
+			width,
+			height,
+			clampedRadius,
+			GLASS_SHEEN_TOP,
+			GLASS_SHEEN_BOTTOM
+		);
 
-		// Delicate 1px top inner specular highlight
+		// Delicate top inner specular highlight
 		if (width > clampedRadius * 2 + 2) {
 			context.fill(x + clampedRadius, y + 1, x + width - clampedRadius, y + 2, specularColor);
 		}
@@ -235,7 +230,16 @@ public final class BentoTheme {
 		drawRoundedBorder(context, x, y, width, height, clampedRadius, borderColor);
 
 		if (focused) {
-			drawRoundedBorder(context, x - 2, y - 2, width + 4, height + 4, clampedRadius + 2, BORDER_FOCUS);
+			drawRoundedBorder(
+				context,
+				x - 2,
+				y - 2,
+				width + 4,
+				height + 4,
+				clampedRadius + 2,
+				SdfRenderer.focusBorderThickness(),
+				BORDER_FOCUS
+			);
 		}
 	}
 
@@ -250,28 +254,18 @@ public final class BentoTheme {
 	) {
 		int radius = clampRadius(width, height, height / 2);
 
-		for (int i = PILL_SHADOW_COLORS.length - 1; i >= 0; i--) {
-			int spread = i + 1;
-			fillRoundedRect(
-				context,
-				x - spread,
-				y + 1 - (spread / 2),
-				width + spread * 2,
-				height + spread,
-				radius + spread,
-				PILL_SHADOW_COLORS[i]
-			);
-		}
+		SdfRenderer.drawSoftShadow(context, x, y + 1, width, height, radius, 4.0f, 0x22000000);
 
 		fillRoundedRect(context, x, y, width, height, radius, bgColor);
 
-		int sheenInset = Math.max(2, radius / 2);
-		if (width > sheenInset * 2 && height > 6) {
-			context.fillGradient(
-				x + sheenInset,
-				y + 1,
-				x + width - sheenInset,
-				y + height / 2,
+		if (height > 6) {
+			SdfRenderer.fillRoundedRectGradient(
+				context,
+				x,
+				y,
+				width,
+				height,
+				radius,
 				GLASS_SHEEN_PILL,
 				GLASS_SHEEN_BOTTOM
 			);
@@ -285,86 +279,35 @@ public final class BentoTheme {
 	}
 
 	public static void drawStatusDot(DrawContext context, int x, int y, int size, int color) {
-		int radius = Math.max(1, size / 2);
-		fillRoundedRect(context, x, y, size, size, radius, color);
+		SdfRenderer.fillRoundedRect(context, x, y, size, size, size * 0.5f, color);
 	}
 
 	/**
-	 * Draws a minimalist 14x14 wireframe cube icon representing a singleplayer world.
+	 * Draws a crisp anti-aliased wireframe cube icon representing a singleplayer world.
 	 */
 	public static void drawWorldIcon(DrawContext context, int cx, int cy, int color) {
-		// Outer square silhouette (soft rounded feel)
-		int left = cx - 6;
-		int top = cy - 6;
-		int right = cx + 6;
-		int bottom = cy + 6;
-
-		// Outer box
-		context.fill(left + 1, top, right, top + 1, color);
-		context.fill(left + 1, bottom, right, bottom + 1, color);
-		context.fill(left, top + 1, left + 1, bottom, color);
-		context.fill(right, top + 1, right + 1, bottom, color);
-
-		// Subtle inner horizon / cube strata lines
-		context.fill(left + 2, cy - 1, right - 1, cy, color);
-		context.fill(left + 4, cy - 3, right - 3, cy - 2, color);
-		context.fill(cx, cy - 1, cx + 1, bottom - 2, color);
+		MenuIcons.draw(context, MenuIcons.IconType.WORLD, cx, cy, 16, color);
 	}
 
 	/**
-	 * Draws a minimalist 14x14 globe icon representing multiplayer servers.
+	 * Draws a crisp anti-aliased globe icon representing multiplayer servers.
 	 */
 	public static void drawGlobeIcon(DrawContext context, int cx, int cy, int color) {
-		int r = 6;
-		// Circular outline approximated with crisp 1px horizontal/vertical segments
-		drawRoundedBorder(context, cx - r, cy - r, r * 2 + 1, r * 2 + 1, r, color);
-
-		// Equator line
-		context.fill(cx - r + 1, cy, cx + r, cy + 1, color);
-		// Central meridian
-		context.fill(cx, cy - r + 1, cx + 1, cy + r, color);
-		// Subtle latitude ticks
-		context.fill(cx - 4, cy - 3, cx + 5, cy - 2, withAlpha(color, 0.72f));
-		context.fill(cx - 4, cy + 3, cx + 5, cy + 4, withAlpha(color, 0.72f));
+		MenuIcons.draw(context, MenuIcons.IconType.GLOBE, cx, cy, 16, color);
 	}
 
 	/**
-	 * Draws a minimalist 10x9 monitor icon representing video settings.
+	 * Draws a crisp anti-aliased monitor icon representing video settings.
 	 */
 	public static void drawVideoIcon(DrawContext context, int cx, int cy, int color) {
-		int left = cx - 5;
-		int top = cy - 4;
-		int right = cx + 5;
-		int bottom = cy + 2;
-
-		// Screen outline
-		context.fill(left, top, right, top + 1, color);
-		context.fill(left, bottom - 1, right, bottom, color);
-		context.fill(left, top, left + 1, bottom, color);
-		context.fill(right - 1, top, right, bottom, color);
-
-		// Stand stem & base
-		context.fill(cx - 1, bottom, cx + 1, bottom + 2, color);
-		context.fill(cx - 3, bottom + 2, cx + 3, bottom + 3, color);
+		MenuIcons.draw(context, MenuIcons.IconType.VIDEO, cx, cy, 12, color);
 	}
 
 	/**
-	 * Draws a minimalist speaker cone and sound waves icon representing audio settings.
+	 * Draws a crisp anti-aliased speaker cone and sound waves icon representing audio settings.
 	 */
 	public static void drawSoundIcon(DrawContext context, int cx, int cy, int color) {
-		// Speaker body
-		context.fill(cx - 5, cy - 1, cx - 3, cy + 2, color);
-		// Cone flare
-		context.fill(cx - 3, cy - 2, cx - 2, cy + 3, color);
-		context.fill(cx - 2, cy - 3, cx - 1, cy + 4, color);
-		context.fill(cx - 1, cy - 4, cx, cy + 5, color);
-
-		// Inner wave arc
-		context.fill(cx + 2, cy - 1, cx + 3, cy + 2, withAlpha(color, 0.85f));
-		// Outer wave arc
-		context.fill(cx + 4, cy - 2, cx + 5, cy + 3, withAlpha(color, 0.65f));
-		context.fill(cx + 3, cy - 3, cx + 4, cy - 2, withAlpha(color, 0.65f));
-		context.fill(cx + 3, cy + 3, cx + 4, cy + 4, withAlpha(color, 0.65f));
+		MenuIcons.draw(context, MenuIcons.IconType.SOUND, cx, cy, 12, color);
 	}
 
 	public static void drawSoftGlow(DrawContext context, int x, int y, int width, int height, int radius, float intensity) {
@@ -372,38 +315,15 @@ public final class BentoTheme {
 			return;
 		}
 		float clamped = Math.max(0.0f, Math.min(1.0f, intensity));
-		for (int i = GLOW_ALPHAS.length - 1; i >= 0; i--) {
-			int spread = i + 1;
-			int alpha = Math.round(GLOW_ALPHAS[i] * clamped);
-			if (alpha <= 0) {
-				continue;
-			}
-			fillRoundedRect(
-				context,
-				x - spread,
-				y - spread,
-				width + spread * 2,
-				height + spread * 2,
-				radius + spread,
-				(alpha << 24) | 0xFFFFFF
-			);
+		int alpha = Math.round(0x30 * clamped);
+		if (alpha <= 0) {
+			return;
 		}
+		SdfRenderer.drawSoftShadow(context, x, y, width, height, radius, 6.0f, (alpha << 24) | 0x00FFFFFF);
 	}
 
 	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius) {
-		for (int i = SHADOW_COLORS.length - 1; i >= 0; i--) {
-			int spread = i + 1;
-			int offsetY = Math.min(3, (i + 2) / 2);
-			fillRoundedRect(
-				context,
-				x - spread,
-				y + offsetY - (spread / 2),
-				width + spread * 2,
-				height + spread,
-				radius + spread,
-				SHADOW_COLORS[i]
-			);
-		}
+		SdfRenderer.drawSoftShadow(context, x, y + 2, width, height, radius, 8.0f, 0x38000000);
 	}
 
 	public static void fillRoundedRect(DrawContext context, int x, int y, int width, int height, int radius, int color) {
@@ -411,90 +331,37 @@ public final class BentoTheme {
 			return;
 		}
 		int r = clampRadius(width, height, radius);
-		if (r <= 0) {
-			context.fill(x, y, x + width, y + height, color);
-			return;
-		}
-
-		// Middle solid body
-		if (height > r * 2) {
-			context.fill(x, y + r, x + width, y + height - r, color);
-		}
-
-		// Rounded top and bottom corner scanlines
-		for (int row = 0; row < r; row++) {
-			int inset = cornerInset(r, row);
-			int rowStart = x + inset;
-			int rowEnd = x + width - inset;
-			if (rowStart < rowEnd) {
-				context.fill(rowStart, y + row, rowEnd, y + row + 1, color);
-				context.fill(rowStart, y + height - 1 - row, rowEnd, y + height - row, color);
-			}
-		}
+		SdfRenderer.fillRoundedRect(context, x, y, width, height, r, color);
 	}
 
 	/**
-	 * Draws a uniform 1px rounded border without overlapping corner pixels so
-	 * translucent hairline strokes never double-blend at the corners.
+	 * Draws an anti-aliased hairline rounded border using the SDF shader.
 	 */
 	public static void drawRoundedBorder(DrawContext context, int x, int y, int width, int height, int radius, int color) {
+		drawRoundedBorder(context, x, y, width, height, radius, SdfRenderer.hairlineThickness(), color);
+	}
+
+	/**
+	 * Draws an anti-aliased rounded border with explicit thickness (in GUI pixels).
+	 */
+	public static void drawRoundedBorder(
+		DrawContext context,
+		int x,
+		int y,
+		int width,
+		int height,
+		int radius,
+		float thickness,
+		int color
+	) {
 		if (width <= 1 || height <= 1) {
 			return;
 		}
 		int r = clampRadius(width, height, radius);
-		int right = x + width;
-		int bottom = y + height;
-
-		if (r == 0) {
-			context.fill(x, y, right, y + 1, color);
-			context.fill(x, bottom - 1, right, bottom, color);
-			if (height > 2) {
-				context.fill(x, y + 1, x + 1, bottom - 1, color);
-				context.fill(right - 1, y + 1, right, bottom - 1, color);
-			}
-			return;
-		}
-
-		// Straight top and bottom edges (strictly between corners)
-		if (right - r > x + r) {
-			context.fill(x + r, y, right - r, y + 1, color);
-			context.fill(x + r, bottom - 1, right - r, bottom, color);
-		}
-
-		// Straight left and right edges (strictly between corners)
-		if (bottom - r > y + r) {
-			context.fill(x, y + r, x + 1, bottom - r, color);
-			context.fill(right - 1, y + r, right, bottom - r, color);
-		}
-
-		// Non-overlapping corner arc segments
-		for (int row = 0; row < r; row++) {
-			int inset = cornerInset(r, row);
-			int spanEnd;
-			if (row == 0) {
-				spanEnd = r;
-			} else {
-				int prevInset = cornerInset(r, row - 1);
-				spanEnd = (prevInset > inset) ? prevInset : inset + 1;
-			}
-
-			// Top-left & top-right
-			context.fill(x + inset, y + row, x + spanEnd, y + row + 1, color);
-			context.fill(right - spanEnd, y + row, right - inset, y + row + 1, color);
-
-			// Bottom-left & bottom-right
-			context.fill(x + inset, bottom - 1 - row, x + spanEnd, bottom - row, color);
-			context.fill(right - spanEnd, bottom - 1 - row, right - inset, bottom - row, color);
-		}
+		SdfRenderer.drawRoundedBorder(context, x, y, width, height, r, thickness, color);
 	}
 
 	private static int clampRadius(int width, int height, int radius) {
 		return Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-	}
-
-	private static int cornerInset(int radius, int row) {
-		double dy = radius - row - 0.5;
-		double dx = Math.sqrt(Math.max(0.0, (double) radius * radius - dy * dy));
-		return Math.max(0, radius - (int) Math.ceil(dx));
 	}
 }

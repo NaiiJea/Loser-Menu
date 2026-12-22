@@ -221,8 +221,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		int shadowHeight = Math.max(5, Math.min(8, availableModelHeight / 22));
 		int shadowX = x + (width - shadowWidth) / 2;
 		int shadowY = y + height - shadowHeight - 8;
-		GlassBackdrop.fillRoundedRect(context, shadowX - 5, shadowY - 1, shadowWidth + 10, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
-		GlassBackdrop.fillRoundedRect(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight / 2, BentoTheme.STAGE_SHADOW_INNER);
+		SdfRenderer.drawSoftShadow(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight * 0.5f, 6.0f, 0x3A000000);
 
 		boolean rendered = false;
 		if (this.modelsReady && !this.renderFailed) {

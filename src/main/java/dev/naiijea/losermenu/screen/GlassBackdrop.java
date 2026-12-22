@@ -105,4 +105,8 @@ public final class GlassBackdrop {
 	public static void drawRoundedBorder(DrawContext context, int x, int y, int width, int height, int radius, int color) {
 		BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, color);
 	}
+
+	public static void drawRoundedBorder(DrawContext context, int x, int y, int width, int height, int radius, float thickness, int color) {
+		BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, thickness, color);
+	}
 }

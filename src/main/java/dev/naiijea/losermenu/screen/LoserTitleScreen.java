@@ -192,8 +192,9 @@ public class LoserTitleScreen extends Screen {
 			utilY,
 			UTILITY_BUTTON_SIZE,
 			UTILITY_BUTTON_SIZE,
-			Text.literal("×"),
+			Text.translatable("menu.quit"),
 			GlassButtonWidget.Variant.DANGER_COMPACT,
+			GlassButtonWidget.Icon.CLOSE,
 			false,
 			null,
 			() -> this.client.scheduleStop()
