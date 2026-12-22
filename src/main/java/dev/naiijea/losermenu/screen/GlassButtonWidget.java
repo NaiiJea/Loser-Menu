@@ -22,7 +22,8 @@ public class GlassButtonWidget extends PressableWidget {
 		PRIMARY,
 		SUBTLE_PILL,
 		ICON_UTILITY,
-		DANGER_COMPACT
+		DANGER_COMPACT,
+		CARD_OPTION
 	}
 
 	public enum Icon {
@@ -42,6 +43,7 @@ public class GlassButtonWidget extends PressableWidget {
 	private final Icon icon;
 	private final Runnable onPressAction;
 	private @Nullable String trailingHint;
+	private @Nullable String subtitle;
 	private boolean selected;
 
 	private float hoverProgress;
@@ -110,6 +112,10 @@ public class GlassButtonWidget extends PressableWidget {
 		this.trailingHint = trailingHint;
 	}
 
+	public void setSubtitle(@Nullable String subtitle) {
+		this.subtitle = subtitle;
+	}
+
 	public void setRevealAlpha(float revealAlpha) {
 		this.revealAlpha = Math.max(0.0f, Math.min(1.0f, revealAlpha));
 	}
@@ -145,7 +151,8 @@ public class GlassButtonWidget extends PressableWidget {
 		this.focusProgress = approach(this.focusProgress, focusTarget, FOCUS_RESPONSE, dt);
 		this.pressProgress = approach(this.pressProgress, 0.0f, PRESS_RESPONSE, dt);
 
-		if (this.revealAlpha <= 0.01f) {
+		float effectiveAlpha = this.revealAlpha * (this.active ? 1.0f : 0.45f);
+		if (effectiveAlpha <= 0.01f) {
 			return;
 		}
 
@@ -156,12 +163,13 @@ public class GlassButtonWidget extends PressableWidget {
 		TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
 
 		switch (this.variant) {
-			case NAV_TAB -> drawNavTab(context, textRenderer, x, y, width, height);
-			case SEGMENT -> drawSegment(context, textRenderer, x, y, width, height);
-			case PRIMARY -> drawPrimary(context, textRenderer, x, y, width, height);
-			case SUBTLE_PILL -> drawSubtlePill(context, textRenderer, x, y, width, height);
-			case ICON_UTILITY -> drawIconUtility(context, textRenderer, x, y, width, height);
-			case DANGER_COMPACT -> drawDangerCompact(context, textRenderer, x, y, width, height);
+			case NAV_TAB -> drawNavTab(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case SEGMENT -> drawSegment(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case PRIMARY -> drawPrimary(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case SUBTLE_PILL -> drawSubtlePill(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case ICON_UTILITY -> drawIconUtility(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case DANGER_COMPACT -> drawDangerCompact(context, textRenderer, x, y, width, height, effectiveAlpha);
+			case CARD_OPTION -> drawCardOption(context, textRenderer, x, y, width, height, effectiveAlpha);
 		}
 	}
 
@@ -171,9 +179,9 @@ public class GlassButtonWidget extends PressableWidget {
 		return Math.abs(target - next) < 0.002f ? target : next;
 	}
 
-	private void drawNavTab(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawNavTab(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = Math.min(6, height / 2);
-		float bgAlpha = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.35f) * this.revealAlpha;
+		float bgAlpha = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.35f) * alpha;
 		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, bgAlpha);
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
@@ -188,21 +196,21 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 2,
 				radius + 1,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
 		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textColor = BentoTheme.withAlpha(
 			BentoTheme.lerpColor(textIdle, BentoTheme.TEXT_HOVER, Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.4f)),
-			this.revealAlpha
+			alpha
 		);
 		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
 		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 
-		float indicatorVisibility = Math.max(this.selectProgress, this.hoverProgress * 0.35f) * this.revealAlpha;
+		float indicatorVisibility = Math.max(this.selectProgress, this.hoverProgress * 0.35f) * alpha;
 		if (indicatorVisibility > 0.02f) {
 			int maxBarWidth = Math.max(10, Math.min(width - 14, textWidth - 2));
 			float widthFactor = Math.max(0.45f, this.selectProgress * 0.55f + 0.45f);
@@ -213,12 +221,12 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 	}
 
-	private void drawSegment(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawSegment(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = Math.min(6, height / 2);
 		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.35f);
 		int unselectedBg = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_BG, activeHover);
 		int selectedBg = BentoTheme.lerpColor(BentoTheme.GLASS_SEGMENT_ACTIVE, 0x34FFFFFF, activeHover);
-		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(unselectedBg, selectedBg, this.selectProgress), this.revealAlpha);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(unselectedBg, selectedBg, this.selectProgress), alpha);
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
@@ -232,35 +240,35 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 2,
 				radius + 1,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
 		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textActive = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, this.selectProgress);
-		int textColor = BentoTheme.withAlpha(BentoTheme.lerpColor(textIdle, textActive, activeHover), this.revealAlpha);
+		int textColor = BentoTheme.withAlpha(BentoTheme.lerpColor(textIdle, textActive, activeHover), alpha);
 		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
 		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 	}
 
-	private void drawPrimary(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawPrimary(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = height / 2;
 		// Subtle hover lift that gently settles back down on press
-		int liftY = (this.hoverProgress > 0.45f && this.pressProgress < 0.35f) ? -1 : 0;
+		int liftY = (this.active && this.hoverProgress > 0.45f && this.pressProgress < 0.35f) ? -1 : 0;
 		int drawY = y + liftY;
 
 		int hoverBg = BentoTheme.lerpColor(BentoTheme.CTA_BG_IDLE, BentoTheme.CTA_BG_HOVER, this.hoverProgress);
-		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(hoverBg, 0xFFDCE2EA, this.pressProgress * 0.45f), this.revealAlpha);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(hoverBg, 0xFFDCE2EA, this.pressProgress * 0.45f), alpha);
 		int borderColor = BentoTheme.withAlpha(
 			BentoTheme.lerpColor(BentoTheme.CTA_BORDER_IDLE, BentoTheme.CTA_BORDER_HOVER, this.hoverProgress),
-			this.revealAlpha
+			alpha
 		);
 
 		float glowStrength = Math.max(this.hoverProgress * (1.0f - this.pressProgress * 0.4f), this.focusProgress * 0.65f);
-		BentoTheme.drawSoftShadow(context, x, drawY + 1, width, height, radius, this.revealAlpha);
-		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, glowStrength * this.revealAlpha);
+		BentoTheme.drawSoftShadow(context, x, drawY + 1, width, height, radius, alpha);
+		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, glowStrength * alpha);
 		GlassBackdrop.fillRoundedRect(context, x, drawY, width, height, radius, bgColor);
 
 		// Subtle glass sheen across the rounded pill
@@ -271,7 +279,7 @@ public class GlassButtonWidget extends PressableWidget {
 			width,
 			height,
 			radius,
-			BentoTheme.withAlpha(BentoTheme.CTA_SHEEN_TOP, this.revealAlpha),
+			BentoTheme.withAlpha(BentoTheme.CTA_SHEEN_TOP, alpha),
 			BentoTheme.GLASS_SHEEN_BOTTOM
 		);
 
@@ -285,11 +293,11 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 4,
 				radius + 2,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
-		int textColor = BentoTheme.withAlpha(BentoTheme.CTA_TEXT, this.revealAlpha);
+		int textColor = BentoTheme.withAlpha(BentoTheme.CTA_TEXT, alpha);
 		int textY = drawY + (height - textRenderer.fontHeight) / 2 + 1;
 		if (this.trailingHint != null && !this.trailingHint.isEmpty()) {
 			int padX = 16;
@@ -305,10 +313,10 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 	}
 
-	private void drawSubtlePill(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawSubtlePill(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = Math.min(6, height / 2);
 		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.4f);
-		int bgColor = BentoTheme.withAlpha(BentoTheme.SUBTLE_PILL_HOVER, activeHover * this.revealAlpha);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.SUBTLE_PILL_HOVER, activeHover * alpha);
 
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
@@ -323,21 +331,21 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 2,
 				radius + 1,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
-		int textColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, activeHover), this.revealAlpha);
+		int textColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, activeHover), alpha);
 		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
 		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 	}
 
-	private void drawIconUtility(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawIconUtility(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = Math.min(height / 2, 6);
 		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.45f);
-		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, activeHover * this.revealAlpha);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, activeHover * alpha);
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
@@ -350,7 +358,7 @@ public class GlassButtonWidget extends PressableWidget {
 				width,
 				height,
 				radius,
-				BentoTheme.withAlpha(BentoTheme.BORDER_SUBTLE, activeHover * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_SUBTLE, activeHover * alpha)
 			);
 		}
 
@@ -363,11 +371,11 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 2,
 				radius + 1,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
-		int iconColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_HOVER, activeHover), this.revealAlpha);
+		int iconColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_HOVER, activeHover), alpha);
 		int cx = x + width / 2;
 		int cy = y + height / 2;
 		switch (this.icon) {
@@ -384,10 +392,10 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 	}
 
-	private void drawDangerCompact(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+	private void drawDangerCompact(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = Math.min(height / 2, 6);
 		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.45f);
-		int bgColor = BentoTheme.withAlpha(BentoTheme.DANGER_BG_HOVER, activeHover * this.revealAlpha);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.DANGER_BG_HOVER, activeHover * alpha);
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
@@ -400,7 +408,7 @@ public class GlassButtonWidget extends PressableWidget {
 				width,
 				height,
 				radius,
-				BentoTheme.withAlpha(BentoTheme.DANGER_BORDER_HOVER, activeHover * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.DANGER_BORDER_HOVER, activeHover * alpha)
 			);
 		}
 
@@ -413,11 +421,11 @@ public class GlassButtonWidget extends PressableWidget {
 				height + 2,
 				radius + 1,
 				SdfRenderer.focusBorderThickness(),
-				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * this.revealAlpha)
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
 			);
 		}
 
-		int iconColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.DANGER_ICON_HOVER, activeHover), this.revealAlpha);
+		int iconColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.DANGER_ICON_HOVER, activeHover), alpha);
 		if (this.icon == Icon.CLOSE) {
 			MenuIcons.draw(context, MenuIcons.IconType.CLOSE, x + width / 2, y + height / 2, 10, iconColor);
 		} else {
@@ -425,6 +433,56 @@ public class GlassButtonWidget extends PressableWidget {
 			int textX = x + (width - textWidth) / 2;
 			int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
 			MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, iconColor);
+		}
+	}
+
+	private void drawCardOption(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
+		int radius = 10;
+		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.35f);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.GLASS_CONTROL_BG, BentoTheme.GLASS_CONTROL_HOVER, activeHover), alpha);
+		int borderColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.BORDER_SUBTLE, BentoTheme.BORDER_HOVER, activeHover), alpha);
+
+		GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		GlassBackdrop.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+
+		if (this.focusProgress > 0.01f) {
+			GlassBackdrop.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				SdfRenderer.focusBorderThickness(),
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress * alpha)
+			);
+		}
+
+		int padX = 12;
+		int hintSpace = 0;
+		if (this.trailingHint != null && !this.trailingHint.isEmpty()) {
+			int hintWidth = MenuFonts.width(textRenderer, this.trailingHint);
+			hintSpace = hintWidth + 10;
+			int hintShift = Math.round(activeHover * 2.0f);
+			int hintX = x + width - padX - hintWidth + hintShift;
+			int hintY = y + (height - textRenderer.fontHeight) / 2 + 1;
+			int hintColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, activeHover), alpha);
+			MenuFonts.draw(context, textRenderer, this.trailingHint, hintX, hintY, hintColor);
+		}
+
+		int maxTextWidth = Math.max(24, width - padX * 2 - hintSpace);
+		int titleColor = BentoTheme.withAlpha(BentoTheme.lerpColor(BentoTheme.TEXT_PRIMARY, BentoTheme.TEXT_HOVER, activeHover), alpha);
+		String trimmedTitle = MenuFonts.trimToWidth(textRenderer, this.getMessage().getString(), maxTextWidth);
+
+		if (this.subtitle != null && !this.subtitle.isEmpty()) {
+			String trimmedSubtitle = MenuFonts.trimToWidth(textRenderer, this.subtitle, maxTextWidth);
+			int blockHeight = textRenderer.fontHeight * 2 + 3;
+			int textY = y + (height - blockHeight) / 2 + 1;
+			MenuFonts.drawBold(context, textRenderer, trimmedTitle, x + padX, textY, titleColor);
+			MenuFonts.draw(context, textRenderer, trimmedSubtitle, x + padX, textY + textRenderer.fontHeight + 3, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
+		} else {
+			int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
+			MenuFonts.drawBold(context, textRenderer, trimmedTitle, x + padX, textY, titleColor);
 		}
 	}
 

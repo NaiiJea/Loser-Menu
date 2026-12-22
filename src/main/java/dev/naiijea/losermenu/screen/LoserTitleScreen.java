@@ -7,11 +7,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.option.SoundOptionsScreen;
 import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.option.ServerList;
 import net.minecraft.client.session.Session;
@@ -244,7 +241,7 @@ public class LoserTitleScreen extends Screen {
 			GlassButtonWidget.Variant.NAV_TAB,
 			false,
 			null,
-			() -> this.client.setScreen(new OptionsScreen(this, this.client.options))
+			() -> this.client.setScreen(new LoserSettingsScreen(this, this.lobbyController))
 		), RevealGroup.TOP_BAR);
 
 		GlassButtonWidget fullscreenButton = new GlassButtonWidget(
@@ -692,11 +689,10 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private void launchSelectedMode() {
-		if (this.playMode == PlayMode.SINGLEPLAYER) {
-			this.client.setScreen(new SelectWorldScreen(this));
-		} else {
-			this.client.setScreen(new MultiplayerScreen(this));
-		}
+		LoserPlayScreen.Tab tab = this.playMode == PlayMode.SINGLEPLAYER
+			? LoserPlayScreen.Tab.SINGLEPLAYER
+			: LoserPlayScreen.Tab.MULTIPLAYER;
+		this.client.setScreen(new LoserPlayScreen(this, this.lobbyController, tab));
 	}
 
 	@Override
