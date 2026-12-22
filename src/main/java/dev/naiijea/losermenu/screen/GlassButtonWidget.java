@@ -19,6 +19,7 @@ public class GlassButtonWidget extends PressableWidget {
 		NAV_TAB,
 		SEGMENT,
 		PRIMARY,
+		ICON_UTILITY,
 		DANGER_COMPACT
 	}
 
@@ -97,6 +98,7 @@ public class GlassButtonWidget extends PressableWidget {
 			case NAV_TAB -> drawNavTab(context, textRenderer, x, y, width, height);
 			case SEGMENT -> drawSegment(context, textRenderer, x, y, width, height);
 			case PRIMARY -> drawPrimary(context, textRenderer, x, y, width, height);
+			case ICON_UTILITY -> drawIconUtility(context, textRenderer, x, y, width, height);
 			case DANGER_COMPACT -> drawDangerCompact(context, textRenderer, x, y, width, height);
 		}
 	}
@@ -247,6 +249,69 @@ public class GlassButtonWidget extends PressableWidget {
 			int textWidth = MenuFonts.boldWidth(textRenderer, this.getMessage());
 			MenuFonts.drawBold(context, textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.CTA_TEXT);
 		}
+	}
+
+	private void drawIconUtility(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+		int radius = Math.min(height / 2, 6);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, this.hoverProgress);
+		if ((bgColor >>> 24) > 0) {
+			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		}
+
+		if (this.hoverProgress > 0.02f) {
+			GlassBackdrop.drawRoundedBorder(
+				context,
+				x,
+				y,
+				width,
+				height,
+				radius,
+				BentoTheme.withAlpha(BentoTheme.BORDER_SUBTLE, this.hoverProgress)
+			);
+		}
+
+		if (this.focusProgress > 0.01f) {
+			GlassBackdrop.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
+		}
+
+		int iconColor = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_HOVER, this.hoverProgress);
+		if (this.getMessage().getString().isEmpty()) {
+			drawFullscreenIcon(context, x + width / 2, y + height / 2, iconColor);
+		} else {
+			int textWidth = MenuFonts.width(textRenderer, this.getMessage());
+			int textX = x + (width - textWidth) / 2;
+			int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
+			MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, iconColor);
+		}
+	}
+
+	private static void drawFullscreenIcon(DrawContext context, int cx, int cy, int color) {
+		int left = cx - 4;
+		int top = cy - 4;
+		int right = cx + 4;
+		int bottom = cy + 4;
+		int arm = 3;
+
+		// Top-left corner
+		context.fill(left, top, left + arm, top + 1, color);
+		context.fill(left, top, left + 1, top + arm, color);
+		// Top-right corner
+		context.fill(right - arm, top, right, top + 1, color);
+		context.fill(right - 1, top, right, top + arm, color);
+		// Bottom-left corner
+		context.fill(left, bottom - 1, left + arm, bottom, color);
+		context.fill(left, bottom - arm, left + 1, bottom, color);
+		// Bottom-right corner
+		context.fill(right - arm, bottom - 1, right, bottom, color);
+		context.fill(right - 1, bottom - arm, right, bottom, color);
 	}
 
 	private void drawDangerCompact(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {

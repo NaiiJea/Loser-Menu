@@ -67,6 +67,10 @@ public final class GlassBackdrop {
 		BentoTheme.drawTopStrip(context, width, height);
 	}
 
+	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
+		BentoTheme.drawFooterEdgeGradient(context, width, height);
+	}
+
 	public static void drawFrostedPanel(
 		DrawContext context,
 		int x,

@@ -20,10 +20,12 @@ public final class BentoTheme {
 	public static final int SCRIM_CLEAR = 0x0005070C;
 	public static final int VIGNETTE_CORNER_ALPHA = 0x0B;
 
-	// Full-width borderless top strip
-	public static final int TOP_BAR_BG = 0x7806080D;
-	public static final int TOP_BAR_BG_BOTTOM = 0x5206080D;
+	// Full-width borderless top strip & soft edge gradients
+	public static final int TOP_BAR_BG = 0x8206080E;
+	public static final int TOP_BAR_BG_BOTTOM = 0x5E06080E;
 	public static final int TOP_BAR_HAIRLINE = 0x18FFFFFF;
+	public static final int TOP_EDGE_FEATHER = 0x3E05070C;
+	public static final int FOOTER_EDGE_GRADIENT = 0x9E05070C;
 
 	// Translucent frosted-glass surfaces
 	public static final int GLASS_PANEL_BG = 0x820B0D13;
@@ -160,6 +162,15 @@ public final class BentoTheme {
 		}
 		context.fillGradient(0, 0, width, height, TOP_BAR_BG, TOP_BAR_BG_BOTTOM);
 		context.fill(0, height - 1, width, height, TOP_BAR_HAIRLINE);
+		context.fillGradient(0, height, width, height + 26, TOP_EDGE_FEATHER, SCRIM_CLEAR);
+	}
+
+	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+		int topY = Math.max(0, height - 46);
+		context.fillGradient(0, topY, width, height, SCRIM_CLEAR, FOOTER_EDGE_GRADIENT);
 	}
 
 	public static int lerpColor(int colorA, int colorB, float t) {

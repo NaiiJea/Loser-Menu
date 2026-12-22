@@ -23,21 +23,21 @@ public class LoserTitleScreen extends Screen {
 		MULTIPLAYER
 	}
 
-	private static final int TOP_BAR_HEIGHT = 38;
+	private static final int TOP_BAR_HEIGHT = 40;
 	private static final int PLAY_CARD_HEIGHT = 112;
 	private static final int STATUS_PILL_HEIGHT = 24;
 	private static final int PANEL_RADIUS = 10;
 	private static final int CARD_PADDING = 14;
 	private static final int SWITCH_TRACK_HEIGHT = 28;
 	private static final int CTA_HEIGHT = 32;
-	private static final int QUIT_BUTTON_SIZE = 24;
+	private static final int UTILITY_BUTTON_SIZE = 24;
 
 	private PlayMode playMode = PlayMode.SINGLEPLAYER;
 	private boolean hasModMenu;
 
 	// Layout coordinates cached for rendering chrome
 	private int margin;
-	private int dividerX;
+	private int rightDividerX;
 
 	private int playCardX;
 	private int playCardY;
@@ -69,23 +69,41 @@ public class LoserTitleScreen extends Screen {
 		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
 		this.margin = Math.max(16, Math.min(28, this.width / 28));
 
-		// Full-width borderless top strip layout
+		// Full-width 3-zone top strip layout: Left brand | Center nav | Right utility + quit
 		String brandText = "LOSER MENU";
 		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
-		this.dividerX = this.margin + brandWidth + 14;
+		int brandRight = this.margin + brandWidth;
 
-		int navX = this.dividerX + 13;
+		// Right zone: [Fullscreen] | [Quit]
+		int quitX = this.width - this.margin - UTILITY_BUTTON_SIZE;
+		int utilY = (TOP_BAR_HEIGHT - UTILITY_BUTTON_SIZE) / 2;
+		this.rightDividerX = quitX - 7;
+		int fullscreenX = this.rightDividerX - 6 - UTILITY_BUTTON_SIZE;
+
+		// Center zone: Play, optional Mods, Options
 		int navHeight = 24;
 		int navY = (TOP_BAR_HEIGHT - navHeight) / 2;
-		int navGap = 6;
+		int navGap = 10;
 
-		int playTabWidth = MenuFonts.width(this.textRenderer, "Play") + 20;
+		Text playLabel = Text.literal("Play");
+		Text modsLabel = Text.literal("Mods");
+		Text optionsLabel = Text.translatable("menu.options");
+
+		int playTabWidth = MenuFonts.width(this.textRenderer, playLabel) + 18;
+		int modsTabWidth = this.hasModMenu ? MenuFonts.width(this.textRenderer, modsLabel) + 18 : 0;
+		int optionsTabWidth = MenuFonts.width(this.textRenderer, optionsLabel) + 18;
+
+		int totalNavWidth = playTabWidth + navGap + optionsTabWidth + (this.hasModMenu ? modsTabWidth + navGap : 0);
+		int minNavX = brandRight + 12;
+		int maxNavX = Math.max(minNavX, fullscreenX - 12 - totalNavWidth);
+		int navX = Math.max(minNavX, Math.min(maxNavX, (this.width - totalNavWidth) / 2));
+
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
 			playTabWidth,
 			navHeight,
-			Text.literal("Play"),
+			playLabel,
 			GlassButtonWidget.Variant.NAV_TAB,
 			true,
 			null,
@@ -97,12 +115,25 @@ public class LoserTitleScreen extends Screen {
 		));
 		navX += playTabWidth + navGap;
 
-		Text optionsLabel = Text.translatable("menu.options");
-		int optionsWidth = MenuFonts.width(this.textRenderer, optionsLabel) + 20;
+		if (this.hasModMenu) {
+			this.addDrawableChild(new GlassButtonWidget(
+				navX,
+				navY,
+				modsTabWidth,
+				navHeight,
+				modsLabel,
+				GlassButtonWidget.Variant.NAV_TAB,
+				false,
+				null,
+				this::openModMenuScreen
+			));
+			navX += modsTabWidth + navGap;
+		}
+
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
-			optionsWidth,
+			optionsTabWidth,
 			navHeight,
 			optionsLabel,
 			GlassButtonWidget.Variant.NAV_TAB,
@@ -110,31 +141,26 @@ public class LoserTitleScreen extends Screen {
 			null,
 			() -> this.client.setScreen(new OptionsScreen(this, this.client.options))
 		));
-		navX += optionsWidth + navGap;
 
-		if (this.hasModMenu) {
-			int modsWidth = MenuFonts.width(this.textRenderer, "Mods") + 20;
-			this.addDrawableChild(new GlassButtonWidget(
-				navX,
-				navY,
-				modsWidth,
-				navHeight,
-				Text.literal("Mods"),
-				GlassButtonWidget.Variant.NAV_TAB,
-				false,
-				null,
-				this::openModMenuScreen
-			));
-		}
+		GlassButtonWidget fullscreenButton = new GlassButtonWidget(
+			fullscreenX,
+			utilY,
+			UTILITY_BUTTON_SIZE,
+			UTILITY_BUTTON_SIZE,
+			Text.empty(),
+			GlassButtonWidget.Variant.ICON_UTILITY,
+			false,
+			null,
+			this::toggleFullscreen
+		);
+		fullscreenButton.setTooltip(Tooltip.of(Text.literal("Toggle Fullscreen")));
+		this.addDrawableChild(fullscreenButton);
 
-		// Minimal icon-style Quit action on top-right
-		int quitX = this.width - this.margin - QUIT_BUTTON_SIZE;
-		int quitY = (TOP_BAR_HEIGHT - QUIT_BUTTON_SIZE) / 2;
 		GlassButtonWidget quitButton = new GlassButtonWidget(
 			quitX,
-			quitY,
-			QUIT_BUTTON_SIZE,
-			QUIT_BUTTON_SIZE,
+			utilY,
+			UTILITY_BUTTON_SIZE,
+			UTILITY_BUTTON_SIZE,
 			Text.literal("×"),
 			GlassButtonWidget.Variant.DANGER_COMPACT,
 			false,
@@ -145,7 +171,7 @@ public class LoserTitleScreen extends Screen {
 		this.addDrawableChild(quitButton);
 
 		// Footer & bottom-right floating play card geometry
-		this.footerY = this.height - 16;
+		this.footerY = this.height - 15;
 		this.playCardWidth = Math.min(256, Math.max(204, (int) (this.width * 0.34f)));
 		this.playCardX = this.width - this.margin - this.playCardWidth;
 		this.playCardY = Math.max(TOP_BAR_HEIGHT + 12, this.footerY - 12 - PLAY_CARD_HEIGHT);
@@ -281,6 +307,16 @@ public class LoserTitleScreen extends Screen {
 		super.render(context, mouseX, mouseY, delta);
 	}
 
+	private void toggleFullscreen() {
+		if (this.client == null || this.client.getWindow() == null) {
+			return;
+		}
+		this.client.getWindow().toggleFullscreen();
+		if (this.client.options != null) {
+			this.client.options.getFullscreen().setValue(this.client.getWindow().isFullscreen());
+		}
+	}
+
 	private void renderTopBarChrome(DrawContext context) {
 		GlassBackdrop.drawTopStrip(context, this.width, TOP_BAR_HEIGHT);
 
@@ -288,7 +324,7 @@ public class LoserTitleScreen extends Screen {
 		MenuFonts.drawBold(context, this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY);
 
 		int dividerTop = (TOP_BAR_HEIGHT - 12) / 2;
-		context.fill(this.dividerX, dividerTop, this.dividerX + 1, dividerTop + 12, BentoTheme.DIVIDER_SUBTLE);
+		context.fill(this.rightDividerX, dividerTop, this.rightDividerX + 1, dividerTop + 12, BentoTheme.DIVIDER_SUBTLE);
 	}
 
 	private void renderPlayCardChrome(DrawContext context) {
@@ -374,12 +410,20 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private void renderFooter(DrawContext context) {
-		String leftText = "Loser Menu · Fabric " + SharedConstants.getGameVersion().name();
+		GlassBackdrop.drawFooterEdgeGradient(context, this.width, this.height);
+
+		String brandText = "LOSER MENU";
+		String versionText = "  ·  Fabric " + SharedConstants.getGameVersion().name();
 		String rightText = "Not affiliated with Mojang AB";
+
+		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
+		int versionWidth = MenuFonts.width(this.textRenderer, versionText);
 		int rightWidth = MenuFonts.width(this.textRenderer, rightText);
 
-		MenuFonts.draw(context, this.textRenderer, leftText, this.margin, this.footerY, BentoTheme.TEXT_MUTED);
-		if (this.margin + MenuFonts.width(this.textRenderer, leftText) + 16 < this.width - this.margin - rightWidth) {
+		MenuFonts.drawBold(context, this.textRenderer, brandText, this.margin, this.footerY, BentoTheme.TEXT_SECONDARY);
+		MenuFonts.draw(context, this.textRenderer, versionText, this.margin + brandWidth, this.footerY, BentoTheme.TEXT_MUTED);
+
+		if (this.margin + brandWidth + versionWidth + 16 < this.width - this.margin - rightWidth) {
 			MenuFonts.draw(context, this.textRenderer, rightText, this.width - this.margin - rightWidth, this.footerY, BentoTheme.TEXT_MUTED);
 		}
 	}
