@@ -1,5 +1,6 @@
 package dev.naiijea.losermenu;
 
+import dev.naiijea.losermenu.screen.LobbySceneController;
 import dev.naiijea.losermenu.screen.SdfRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ public class LoserMenuClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		SdfRenderer.init();
+		LobbySceneController.onClientInit();
 		LOGGER.info("Loser Menu initialized.");
 	}
 }

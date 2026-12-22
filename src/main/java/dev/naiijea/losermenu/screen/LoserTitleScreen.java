@@ -46,6 +46,8 @@ public class LoserTitleScreen extends Screen {
 	private static final int FOOTER_BTN_HEIGHT = 20;
 	private static final int UTILITY_BUTTON_SIZE = 24;
 
+	private final LobbySceneController lobbyController = new LobbySceneController();
+
 	private PlayMode playMode = PlayMode.SINGLEPLAYER;
 	private boolean hasModMenu;
 	private int savedWorldCount;
@@ -90,6 +92,7 @@ public class LoserTitleScreen extends Screen {
 
 	@Override
 	protected void init() {
+		this.lobbyController.onScreenAttach(this.client, this.width, this.height);
 		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
 		this.margin = Math.max(16, Math.min(28, this.width / 28));
 		boolean compactHeight = this.height < 280;
@@ -351,9 +354,22 @@ public class LoserTitleScreen extends Screen {
 			stageY = TOP_BAR_HEIGHT + Math.max(6, (this.clusterY - TOP_BAR_HEIGHT - stageHeight) / 2);
 		}
 
-		this.addDrawableChild(new PlayerPreviewWidget(stageX, stageY, stageWidth, stageHeight, this.client));
+		this.addDrawableChild(new PlayerPreviewWidget(
+			stageX,
+			stageY,
+			stageWidth,
+			stageHeight,
+			this.client,
+			this.lobbyController.getPlayerPreviewState()
+		));
 
 		this.setInitialFocus(this.playButton);
+	}
+
+	@Override
+	public void removed() {
+		this.lobbyController.onScreenDetach(this.client);
+		super.removed();
 	}
 
 	private @Nullable Supplier<SkinTextures> createSafeAvatarSupplier() {
@@ -460,15 +476,16 @@ public class LoserTitleScreen extends Screen {
 
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-		boolean sceneRendered = SceneBackdrop.renderScene(
+		this.lobbyController.renderBackground(
 			context,
 			this.client,
 			this.width,
 			this.height,
+			mouseX,
+			mouseY,
 			delta,
 			() -> this.renderPanoramaBackground(context, delta)
 		);
-		GlassBackdrop.renderBackdrop(context, this.width, this.height, this.client, sceneRendered, false);
 	}
 
 	@Override

@@ -34,16 +34,7 @@ import java.util.function.Supplier;
  * and safe fallbacks when offline or when entity models/skins are unavailable.
  */
 public class PlayerPreviewWidget extends ClickableWidget {
-	private static final float DEFAULT_X_ROTATION = -6.0f;
-	private static final float DEFAULT_Y_ROTATION = -20.0f;
-	private static final float IDLE_ROTATION_DEG_PER_SEC = 10.0f;
-	private static final float RESUME_DELAY_MS = 1500.0f;
 	private static final float MODEL_PIVOT_OFFSET = -1.0625f;
-	private static final float MAX_BODY_TILT_X = 4.0f;
-	private static final float MAX_BODY_TILT_Y = 7.0f;
-	private static final float MAX_HEAD_YAW_RAD = 0.24f;
-	private static final float MAX_HEAD_PITCH_RAD = 0.16f;
-	private static final float TILT_SMOOTHING = 6.5f;
 	private static final int NAMEPLATE_HEIGHT = 18;
 	private static final int NAMEPLATE_GAP = 6;
 	private static final int NAMEPLATE_SPACE = NAMEPLATE_HEIGHT + NAMEPLATE_GAP;
@@ -53,20 +44,22 @@ public class PlayerPreviewWidget extends ClickableWidget {
 	private final Supplier<SkinTextures> skinSupplier;
 	private final boolean modelsReady;
 	private final String displayName;
+	private final LobbySceneController.PlayerPreviewState previewState;
 
-	private float xRotation = DEFAULT_X_ROTATION;
-	private float yRotation = DEFAULT_Y_ROTATION;
-	private float tiltX;
-	private float tiltY;
-	private float headYaw;
-	private float headPitch;
-	private float hintAlpha;
-	private boolean dragging;
-	private long lastInteractTimeMs;
-	private long lastFrameNanos;
 	private boolean renderFailed;
 
 	public PlayerPreviewWidget(int x, int y, int width, int height, MinecraftClient client) {
+		this(x, y, width, height, client, new LobbySceneController.PlayerPreviewState());
+	}
+
+	public PlayerPreviewWidget(
+		int x,
+		int y,
+		int width,
+		int height,
+		MinecraftClient client,
+		LobbySceneController.PlayerPreviewState previewState
+	) {
 		super(x, y, width, height, ScreenTexts.EMPTY);
 
 		PlayerEntityModel wide = null;
@@ -89,7 +82,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		this.modelsReady = ready;
 		this.skinSupplier = createSafeSkinSupplier(client);
 		this.displayName = resolveUsername(client);
-		this.lastFrameNanos = System.nanoTime();
+		this.previewState = previewState != null ? previewState : new LobbySceneController.PlayerPreviewState();
 	}
 
 	private static String resolveUsername(MinecraftClient client) {
@@ -168,46 +161,10 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			return;
 		}
 
-		long nowNanos = System.nanoTime();
-		float dt = Math.max(0.001f, Math.min(0.05f, (nowNanos - this.lastFrameNanos) / 1_000_000_000.0f));
-		this.lastFrameNanos = nowNanos;
-
-		long nowMs = System.currentTimeMillis();
-		if (!this.dragging && (nowMs - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
-			this.yRotation = (this.yRotation + IDLE_ROTATION_DEG_PER_SEC * dt) % 360.0f;
-		}
-
-		// Subtle mouse-follow head/body tilt weighted so the neck never twists backward
 		MinecraftClient client = MinecraftClient.getInstance();
-		float targetTiltX = 0.0f;
-		float targetTiltY = 0.0f;
-		float targetHeadYaw = 0.0f;
-		float targetHeadPitch = 0.0f;
-
-		if (!this.dragging && client != null && client.currentScreen != null) {
-			float centerX = x + width * 0.5f;
-			float centerY = y + height * 0.36f;
-			float normW = Math.max(120.0f, client.currentScreen.width * 0.45f);
-			float normH = Math.max(120.0f, client.currentScreen.height * 0.45f);
-			float nx = MathHelper.clamp((mouseX - centerX) / normW, -1.0f, 1.0f);
-			float ny = MathHelper.clamp((mouseY - centerY) / normH, -1.0f, 1.0f);
-			float facingWeight = Math.max(0.0f, MathHelper.cos((float) Math.toRadians(this.yRotation)));
-
-			targetTiltX = -ny * MAX_BODY_TILT_X;
-			targetTiltY = nx * MAX_BODY_TILT_Y * (0.35f + 0.65f * facingWeight);
-			targetHeadYaw = nx * MAX_HEAD_YAW_RAD * facingWeight;
-			targetHeadPitch = ny * MAX_HEAD_PITCH_RAD * facingWeight;
-		}
-
-		float tiltBlend = 1.0f - (float) Math.exp(-TILT_SMOOTHING * dt);
-		this.tiltX += (targetTiltX - this.tiltX) * tiltBlend;
-		this.tiltY += (targetTiltY - this.tiltY) * tiltBlend;
-		this.headYaw += (targetHeadYaw - this.headYaw) * tiltBlend;
-		this.headPitch += (targetHeadPitch - this.headPitch) * tiltBlend;
-
-		float hintTarget = (this.isHovered() || this.dragging) ? 1.0f : 0.0f;
-		float hintBlend = 1.0f - (float) Math.exp(-10.0f * dt);
-		this.hintAlpha += (hintTarget - this.hintAlpha) * hintBlend;
+		int screenW = (client != null && client.currentScreen != null) ? client.currentScreen.width : 0;
+		int screenH = (client != null && client.currentScreen != null) ? client.currentScreen.height : 0;
+		this.previewState.update(this.isHovered(), mouseX, mouseY, x, y, width, height, screenW, screenH);
 
 		// Subtle frosted nameplate above the model stage
 		int modelTop = y + (height >= 96 ? NAMEPLATE_SPACE : 0);
@@ -232,14 +189,21 @@ public class PlayerPreviewWidget extends ClickableWidget {
 					Identifier texturePath = textures.body().texturePath();
 					PlayerEntityModel model = textures.model() == PlayerSkinType.SLIM ? this.slimModel : this.wideModel;
 					if (model != null && texturePath != null) {
-						model.head.yaw = this.headYaw;
-						model.head.pitch = this.headPitch;
+						model.head.yaw = this.previewState.getHeadYaw();
+						model.head.pitch = this.previewState.getHeadPitch();
+
+						float walkSwing = this.previewState.getWalkInLimbSwing();
+						model.leftLeg.pitch = walkSwing;
+						model.rightLeg.pitch = -walkSwing;
+						model.leftArm.pitch = -walkSwing * 0.7f;
+						model.rightArm.pitch = walkSwing * 0.7f;
 
 						int modelBottom = y + height - 8;
 						int modelHeight = Math.max(16, modelBottom - modelTop);
-						float scale = 0.88f * modelHeight / 2.125f;
-						float renderX = MathHelper.clamp(this.xRotation + this.tiltX, -40.0f, 40.0f);
-						float renderY = this.yRotation + this.tiltY;
+						int walkOffsetY = this.previewState.getWalkInOffsetY(modelHeight);
+						float scale = (0.88f * modelHeight / 2.125f) * this.previewState.getWalkInScale();
+						float renderX = this.previewState.getRenderXRotation();
+						float renderY = this.previewState.getRenderYRotation();
 						context.addPlayerSkin(
 							model,
 							texturePath,
@@ -248,9 +212,9 @@ public class PlayerPreviewWidget extends ClickableWidget {
 							renderY,
 							MODEL_PIVOT_OFFSET,
 							x,
-							modelTop,
+							modelTop + walkOffsetY,
 							x + width,
-							modelBottom
+							modelBottom + walkOffsetY
 						);
 						rendered = true;
 					}
@@ -265,13 +229,14 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			this.renderFallbackSilhouette(context, x, modelTop, width, availableModelHeight);
 		}
 
-		if (this.hintAlpha > 0.03f && client != null) {
+		float hintAlpha = this.previewState.getHintAlpha();
+		if (hintAlpha > 0.03f && client != null) {
 			TextRenderer textRenderer = client.textRenderer;
 			String hint = "Drag to rotate";
 			int hintWidth = MenuFonts.width(textRenderer, hint);
 			int hintX = x + (width - hintWidth) / 2;
 			int hintY = y + height - textRenderer.fontHeight + 2;
-			MenuFonts.draw(context, textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, this.hintAlpha));
+			MenuFonts.draw(context, textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, hintAlpha));
 		}
 	}
 
@@ -323,22 +288,17 @@ public class PlayerPreviewWidget extends ClickableWidget {
 
 	@Override
 	public void onClick(Click click, boolean doubled) {
-		this.dragging = true;
-		this.lastInteractTimeMs = System.currentTimeMillis();
+		this.previewState.beginDrag();
 	}
 
 	@Override
 	public void onRelease(Click click) {
-		this.dragging = false;
-		this.lastInteractTimeMs = System.currentTimeMillis();
+		this.previewState.endDrag();
 	}
 
 	@Override
 	protected void onDrag(Click click, double deltaX, double deltaY) {
-		this.dragging = true;
-		this.lastInteractTimeMs = System.currentTimeMillis();
-		this.yRotation += (float) deltaX * 2.2f;
-		this.xRotation = MathHelper.clamp(this.xRotation - (float) deltaY * 2.0f, -35.0f, 35.0f);
+		this.previewState.drag(deltaX, deltaY);
 	}
 
 	@Override

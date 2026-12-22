@@ -50,6 +50,10 @@ public final class SceneBackdrop {
 		customSceneRenderer = null;
 	}
 
+	static @Nullable SceneRenderer getCustomScene() {
+		return customSceneRenderer;
+	}
+
 	public static boolean hasLiveWorld(@Nullable MinecraftClient client) {
 		return client != null && client.world != null;
 	}
