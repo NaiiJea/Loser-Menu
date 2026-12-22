@@ -1,0 +1,105 @@
+def hasJava25 = JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+if (hasJava25) {
+	apply plugin: 'net.fabricmc.fabric-loom'
+	apply plugin: 'maven-publish'
+
+	base {
+		archivesName = project.archives_base_name
+	}
+
+	repositories {
+	}
+
+	dependencies {
+		// Minecraft 26.4.1 ships unobfuscated with official Mojang names (no mappings line required).
+		minecraft "com.mojang:minecraft:${project.minecraft_version}"
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	}
+
+	processResources {
+		def props = [
+			version             : project.version,
+			minecraft_dependency: project.minecraft_dependency,
+			java_version        : project.java_version,
+			mixin_compat_level  : project.mixin_compat_level
+		]
+		inputs.properties(props)
+
+		filesMatching(['fabric.mod.json', 'loser-menu.mixins.json']) {
+			expand props
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
+	}
+
+	java {
+		withSourcesJar()
+
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
+	}
+
+	jar {
+		from(rootProject.file('LICENSE')) {
+			rename { "${it}_${project.base.archivesName.get()}" }
+		}
+	}
+
+	publishing {
+		publications {
+			create('mavenJava', MavenPublication) {
+				from components.java
+			}
+		}
+
+		repositories {
+		}
+	}
+} else {
+	apply plugin: 'base'
+
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+	}
+
+	configurations {
+		fabricCompileVerify {
+			canBeResolved = true
+			canBeConsumed = false
+		}
+	}
+
+	dependencies {
+		fabricCompileVerify("net.fabricmc:fabric-loader:${project.loader_version}") {
+			exclude group: 'com.mojang', module: 'minecraft'
+		}
+		fabricCompileVerify("net.fabricmc.fabric-api:fabric-api:${project.fabric_version}") {
+			exclude group: 'com.mojang', module: 'minecraft'
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		enabled = false
+	}
+
+	tasks.withType(Jar).configureEach {
+		enabled = false
+	}
+
+	tasks.named('build').configure {
+		doLast {
+			logger.lifecycle("Skipping :${project.name} compilation — Java 25 JDK and Fabric Loom 1.20.2+ are required for Minecraft ${project.minecraft_version} (running on Java ${JavaVersion.current()}).")
+		}
+	}
+}

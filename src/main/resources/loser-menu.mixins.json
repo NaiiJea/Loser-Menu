@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "dev.naiijea.losermenu.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "${mixin_compat_level}",
 	"client": [
 		"GlyphAtlasTextureMixin",
 		"MinecraftClientMixin"

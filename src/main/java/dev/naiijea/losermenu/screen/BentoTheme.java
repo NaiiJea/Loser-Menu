@@ -122,13 +122,13 @@ public final class BentoTheme {
 
 	public static void drawFallbackBackdrop(DrawContext context, int width, int height) {
 		int midY = Math.max(1, height / 2);
-		context.fillGradient(0, 0, width, midY, FALLBACK_TOP, FALLBACK_MID);
-		context.fillGradient(0, midY, width, height, FALLBACK_MID, FALLBACK_BOTTOM);
+		MenuRenderAdapter.fillGradient(context, 0, 0, width, midY, FALLBACK_TOP, FALLBACK_MID);
+		MenuRenderAdapter.fillGradient(context, 0, midY, width, height, FALLBACK_MID, FALLBACK_BOTTOM);
 	}
 
 	public static void drawPanoramaScrim(DrawContext context, int width, int height) {
 		int bottomHeight = Math.max(1, (height * 22) / 100);
-		context.fillGradient(0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
+		MenuRenderAdapter.fillGradient(context, 0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
 	}
 
 	public static int withAlpha(int color, float alphaScale) {
@@ -142,7 +142,7 @@ public final class BentoTheme {
 			return;
 		}
 		int fadeHeight = Math.max(height + 24, 60);
-		context.fillGradient(0, 0, width, fadeHeight, withAlpha(TOP_FADE_START, alpha), SCRIM_CLEAR);
+		MenuRenderAdapter.fillGradient(context, 0, 0, width, fadeHeight, withAlpha(TOP_FADE_START, alpha), SCRIM_CLEAR);
 	}
 
 	public static void drawFooterEdgeGradient(DrawContext context, int width, int height, float alpha) {
@@ -150,7 +150,7 @@ public final class BentoTheme {
 			return;
 		}
 		int topY = Math.max(0, height - 46);
-		context.fillGradient(0, topY, width, height, SCRIM_CLEAR, withAlpha(FOOTER_EDGE_GRADIENT, alpha));
+		MenuRenderAdapter.fillGradient(context, 0, topY, width, height, SCRIM_CLEAR, withAlpha(FOOTER_EDGE_GRADIENT, alpha));
 	}
 
 	public static int lerpColor(int colorA, int colorB, float t) {

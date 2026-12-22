@@ -4,8 +4,30 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		maven {
+			name = 'KikuGie Releases'
+			url = 'https://maven.kikugie.dev/releases'
+		}
 		mavenCentral()
 		gradlePluginPortal()
+	}
+
+	def resolvedLoomVersion = JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25) ? '1.20.2' : '1.17.21'
+	plugins {
+		id 'net.fabricmc.fabric-loom-remap' version resolvedLoomVersion
+		id 'net.fabricmc.fabric-loom' version resolvedLoomVersion
+	}
+}
+
+plugins {
+	id 'dev.kikugie.stonecutter' version '0.9.8'
+}
+
+stonecutter {
+	create(rootProject) {
+		version('1.21.11').buildscript('build.obf.gradle')
+		version('26.4.1').buildscript('build.unobf.gradle')
+		vcsVersion = '1.21.11'
 	}
 }
 
