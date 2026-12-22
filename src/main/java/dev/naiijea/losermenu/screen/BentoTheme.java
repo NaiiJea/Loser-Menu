@@ -80,7 +80,7 @@ public final class BentoTheme {
 
 	// Fixed shared layout dimensions (no dynamic resizing on hover/tab switch)
 	public static final int TOP_BAR_HEIGHT = 40;
-	public static final int BRAND_MARK_SIZE = 13;
+	public static final int BRAND_MARK_SIZE = 16;
 	public static final int BRAND_MARK_GAP = 7;
 	public static final int UTILITY_BUTTON_SIZE = 24;
 	public static final int NAV_TAB_HEIGHT = 24;

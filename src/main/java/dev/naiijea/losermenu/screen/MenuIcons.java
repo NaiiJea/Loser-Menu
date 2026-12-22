@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.render.state.TexturedQuadGuiElementRenderState;
+import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.texture.TextureSetup;
@@ -29,9 +30,11 @@ public final class MenuIcons {
 		SOUND,
 		FULLSCREEN,
 		CLOSE,
-		BRAND_MARK,
 		PLAY_TRIANGLE
 	}
+
+	private static final Identifier BRAND_LOGO_TEXTURE =
+		Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/loser_logo.png");
 
 	private static final int ICON_TEX_SIZE = 48;
 	private static final float CENTER = ICON_TEX_SIZE * 0.5f;
@@ -40,6 +43,46 @@ public final class MenuIcons {
 	private static final Map<IconType, NativeImageBackedTexture> TEXTURES = new EnumMap<>(IconType.class);
 
 	private MenuIcons() {
+	}
+
+	public static void drawBrandLogo(DrawContext context, int cx, int cy, int size, int color) {
+		if (size <= 0 || (color >>> 24) == 0) {
+			return;
+		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null || client.getTextureManager() == null) {
+			return;
+		}
+		AbstractTexture texture = client.getTextureManager().getTexture(BRAND_LOGO_TEXTURE);
+		if (texture == null || texture.getGlTextureView() == null) {
+			return;
+		}
+
+		int x1 = cx - size / 2;
+		int y1 = cy - size / 2;
+		int x2 = x1 + size;
+		int y2 = y1 + size;
+
+		TextureSetup textureSetup = TextureSetup.of(
+			texture.getGlTextureView(),
+			RenderSystem.getSamplerCache().get(FilterMode.LINEAR)
+		);
+
+		context.state.addSimpleElement(new TexturedQuadGuiElementRenderState(
+			RenderPipelines.GUI_TEXTURED,
+			textureSetup,
+			new Matrix3x2f(context.getMatrices()),
+			x1,
+			y1,
+			x2,
+			y2,
+			0.0f,
+			1.0f,
+			0.0f,
+			1.0f,
+			color,
+			context.scissorStack.peekLast()
+		));
 	}
 
 	public static void draw(DrawContext context, IconType type, int cx, int cy, int size, int color) {
@@ -126,7 +169,6 @@ public final class MenuIcons {
 			case SOUND -> sdfSoundSpeaker(x, y);
 			case FULLSCREEN -> sdfFullscreen(x, y);
 			case CLOSE -> sdfClose(x, y);
-			case BRAND_MARK -> sdfBrandMark(x, y);
 			case PLAY_TRIANGLE -> sdfPlayTriangle(x, y);
 		};
 	}
@@ -281,20 +323,6 @@ public final class MenuIcons {
 		float d1 = sdSegment(x, y, -extent, -extent, extent, extent);
 		float d2 = sdSegment(x, y, -extent, extent, extent, -extent);
 		return Math.min(d1, d2) - stroke;
-	}
-
-	/**
-	 * Crisp geometric slanted L/chevron monogram representing the LOSER brand mark.
-	 */
-	private static float sdfBrandMark(float x, float y) {
-		float stroke = 2.65f;
-		// Primary slanted L-stem descending down-left and sweeping right
-		float dStem = sdSegment(x, y, -4.5f, -13.5f, -12.5f, 10.5f);
-		float dBase = sdSegment(x, y, -12.5f, 10.5f, 7.5f, 10.5f);
-		// Upper parallel chevron accent echoing motion/speed
-		float dAccentTop = sdSegment(x, y, 13.5f, -13.5f, 1.5f, -2.0f);
-		float dAccentBot = sdSegment(x, y, 1.5f, -2.0f, 11.5f, 10.5f);
-		return Math.min(Math.min(dStem, dBase), Math.min(dAccentTop, dAccentBot)) - stroke;
 	}
 
 	/**

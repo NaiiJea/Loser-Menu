@@ -152,7 +152,7 @@ public final class MenuChrome {
 		int iconColor = BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha);
 		int markCenterX = m + BentoTheme.BRAND_MARK_SIZE / 2;
 		int markCenterY = BentoTheme.TOP_BAR_HEIGHT / 2 + offsetY;
-		MenuIcons.draw(context, MenuIcons.IconType.BRAND_MARK, markCenterX, markCenterY, BentoTheme.BRAND_MARK_SIZE, iconColor);
+		MenuIcons.drawBrandLogo(context, markCenterX, markCenterY, BentoTheme.BRAND_MARK_SIZE, iconColor);
 
 		int textX = m + BentoTheme.BRAND_MARK_SIZE + BentoTheme.BRAND_MARK_GAP;
 		int textY = (BentoTheme.TOP_BAR_HEIGHT - textRenderer.fontHeight) / 2 + 1 + offsetY;
