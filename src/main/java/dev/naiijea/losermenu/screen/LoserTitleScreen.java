@@ -35,14 +35,13 @@ public class LoserTitleScreen extends Screen {
 
 	private static final int TOP_BAR_HEIGHT = 40;
 	private static final int CLUSTER_HEIGHT = 44;
-	private static final int UTILITY_CARD_WIDTH = 68;
-	private static final int CLUSTER_GAP = 8;
+	private static final int UTILITY_SECTION_WIDTH = 66;
 	private static final int AVATAR_SIZE = 24;
-	private static final int PANEL_RADIUS = 12;
-	private static final int CLUSTER_RADIUS = 10;
+	private static final int PANEL_RADIUS = 14;
+	private static final int CLUSTER_RADIUS = 12;
 	private static final int CARD_PADDING = 14;
 	private static final int SWITCH_TRACK_HEIGHT = 28;
-	private static final int PREVIEW_ICON_SIZE = 46;
+	private static final int PREVIEW_ICON_SIZE = 40;
 	private static final int CTA_HEIGHT = 32;
 	private static final int FOOTER_BTN_HEIGHT = 20;
 	private static final int UTILITY_BUTTON_SIZE = 24;
@@ -55,7 +54,6 @@ public class LoserTitleScreen extends Screen {
 
 	// Layout coordinates cached for rendering chrome
 	private int margin;
-	private int rightDividerX;
 
 	private int playCardX;
 	private int playCardY;
@@ -72,13 +70,12 @@ public class LoserTitleScreen extends Screen {
 	private int clusterY;
 	private int accountCardX;
 	private int accountCardWidth;
-	private boolean showUtilityCard;
-	private int utilityCardX;
+	private boolean showUtilityControls;
+	private int utilityDividerX;
 	private int footerY;
 
 	private GlassButtonWidget singleplayerTab;
 	private GlassButtonWidget multiplayerTab;
-	private GlassButtonWidget quickActionButton;
 	private GlassButtonWidget playButton;
 	private GlassButtonWidget allItemsButton;
 
@@ -104,11 +101,10 @@ public class LoserTitleScreen extends Screen {
 		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
 		int brandRight = this.margin + brandWidth;
 
-		// Right zone: [Fullscreen] | [Quit]
+		// Right zone: [Fullscreen] [Quit]
 		int quitX = this.width - this.margin - UTILITY_BUTTON_SIZE;
 		int utilY = (TOP_BAR_HEIGHT - UTILITY_BUTTON_SIZE) / 2;
-		this.rightDividerX = quitX - 7;
-		int fullscreenX = this.rightDividerX - 6 - UTILITY_BUTTON_SIZE;
+		int fullscreenX = quitX - 6 - UTILITY_BUTTON_SIZE;
 
 		// Center zone: Play, optional Mods, Options
 		int navHeight = 24;
@@ -202,16 +198,16 @@ public class LoserTitleScreen extends Screen {
 		quitButton.setTooltip(Tooltip.of(Text.translatable("menu.quit")));
 		this.addDrawableChild(quitButton);
 
-		// Footer & bottom-right expanded play card geometry (responsive for compact & 1280x720+)
+		// Footer & bottom-right decluttered play card geometry
 		this.footerY = this.height - 15;
-		this.playCardWidth = Math.min(264, Math.max(216, (int) (this.width * 0.34f)));
-		this.playCardHeight = compactHeight ? 166 : 192;
+		this.playCardWidth = Math.min(252, Math.max(212, (int) (this.width * 0.32f)));
+		this.playCardHeight = compactHeight ? 148 : 164;
 		this.playCardX = this.width - this.margin - this.playCardWidth;
 		this.playCardY = Math.max(TOP_BAR_HEIGHT + 8, this.footerY - 12 - this.playCardHeight);
 
 		int pad = compactHeight ? 11 : CARD_PADDING;
-		int rowGap = compactHeight ? 8 : 12;
-		int ctaGap = compactHeight ? 10 : 18;
+		int rowGap = compactHeight ? 8 : 11;
+		int ctaGap = compactHeight ? 9 : 13;
 
 		// Row 1: Segmented switcher inside play card
 		this.switchTrackX = this.playCardX + pad;
@@ -248,26 +244,10 @@ public class LoserTitleScreen extends Screen {
 		this.addDrawableChild(this.singleplayerTab);
 		this.addDrawableChild(this.multiplayerTab);
 
-		// Row 2: Central preview icon + status copy + quick-action pill
+		// Row 2: Clean borderless preview icon tile + vertically centered status copy
 		this.previewRowY = this.switchTrackY + SWITCH_TRACK_HEIGHT + rowGap;
 		this.previewIconX = this.playCardX + pad;
 		this.previewTextX = this.previewIconX + PREVIEW_ICON_SIZE + 12;
-
-		Text quickLabel = this.getQuickActionText();
-		int quickWidth = Math.min(110, Math.max(76, MenuFonts.width(this.textRenderer, quickLabel) + 18));
-		int quickY = this.previewRowY + PREVIEW_ICON_SIZE - 18;
-		this.quickActionButton = new GlassButtonWidget(
-			this.previewTextX,
-			quickY,
-			quickWidth,
-			18,
-			quickLabel,
-			GlassButtonWidget.Variant.SUBTLE_PILL,
-			false,
-			null,
-			this::launchSelectedMode
-		);
-		this.addDrawableChild(this.quickActionButton);
 
 		// Row 3: Prominent primary CTA pill
 		int ctaY = this.previewRowY + PREVIEW_ICON_SIZE + ctaGap;
@@ -284,10 +264,10 @@ public class LoserTitleScreen extends Screen {
 		);
 		this.addDrawableChild(this.playButton);
 
-		// Row 4: Compact footer row inside Play card (count + All worlds/servers shortcut)
-		this.footerRowY = Math.min(this.playCardY + this.playCardHeight - pad - FOOTER_BTN_HEIGHT, ctaY + CTA_HEIGHT + rowGap);
+		// Row 4: Minimal footer row inside Play card (count + ghost All worlds/servers link)
+		this.footerRowY = Math.min(this.playCardY + this.playCardHeight - pad - FOOTER_BTN_HEIGHT, ctaY + CTA_HEIGHT + rowGap - 2);
 		Text allLabel = this.getAllItemsText();
-		int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 16));
+		int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 14));
 		int allX = this.playCardX + this.playCardWidth - pad - allWidth;
 		this.allItemsButton = new GlassButtonWidget(
 			allX,
@@ -302,18 +282,18 @@ public class LoserTitleScreen extends Screen {
 		);
 		this.addDrawableChild(this.allItemsButton);
 
-		// Bottom-left cohesive cluster: Account/status summary card + optional quick utility slot
+		// Bottom-left unified profile & quick utility frosted card
 		this.clusterY = this.playCardY + this.playCardHeight - CLUSTER_HEIGHT;
 		this.accountCardX = this.margin;
-		int maxClusterSpan = Math.max(120, this.playCardX - this.margin - 14);
-		if (maxClusterSpan >= 132 + CLUSTER_GAP + UTILITY_CARD_WIDTH) {
-			this.showUtilityCard = true;
-			this.accountCardWidth = Math.min(184, maxClusterSpan - CLUSTER_GAP - UTILITY_CARD_WIDTH);
-			this.utilityCardX = this.accountCardX + this.accountCardWidth + CLUSTER_GAP;
+		int maxClusterSpan = Math.max(132, this.playCardX - this.margin - 16);
+		if (maxClusterSpan >= 146 + UTILITY_SECTION_WIDTH) {
+			this.showUtilityControls = true;
+			this.accountCardWidth = Math.min(250, maxClusterSpan);
+			this.utilityDividerX = this.accountCardX + this.accountCardWidth - UTILITY_SECTION_WIDTH;
 
 			int utilButtonY = this.clusterY + (CLUSTER_HEIGHT - UTILITY_BUTTON_SIZE) / 2;
-			int videoX = this.utilityCardX + 8;
-			int soundX = videoX + UTILITY_BUTTON_SIZE + 4;
+			int videoX = this.utilityDividerX + 8;
+			int soundX = videoX + UTILITY_BUTTON_SIZE + 2;
 
 			GlassButtonWidget videoButton = new GlassButtonWidget(
 				videoX,
@@ -345,28 +325,30 @@ public class LoserTitleScreen extends Screen {
 			soundButton.setTooltip(Tooltip.of(Text.translatable("options.sounds")));
 			this.addDrawableChild(soundButton);
 		} else {
-			this.showUtilityCard = false;
+			this.showUtilityControls = false;
 			this.accountCardWidth = Math.min(184, maxClusterSpan);
 		}
 
-		// Right / center-right 3D player model stage with subtle nameplate
-		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 14;
+		// Grounded 3D player model stage with floating nameplate
+		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 16;
 		int stageX;
 		int stageY;
 		int stageWidth;
 		int stageHeight;
 
-		if (availableAboveCard >= 150) {
-			stageHeight = Math.min(204, availableAboveCard);
-			stageWidth = Math.min(this.playCardWidth, Math.max(124, (int) (stageHeight * 0.85f)));
+		if (availableAboveCard >= 156) {
+			stageHeight = Math.min(212, availableAboveCard);
+			stageWidth = Math.min(this.playCardWidth, Math.max(128, (int) (stageHeight * 0.85f)));
 			stageX = this.playCardX + (this.playCardWidth - stageWidth) / 2;
-			stageY = this.playCardY - 6 - stageHeight;
+			stageY = this.playCardY - 8 - stageHeight;
 		} else {
-			int availableHeight = Math.max(96, this.clusterY - TOP_BAR_HEIGHT - 12);
-			stageHeight = Math.min(184, availableHeight);
-			stageWidth = Math.min(164, Math.max(96, (int) (stageHeight * 0.85f)));
-			stageX = Math.max(this.margin + 8, this.playCardX - stageWidth - 20);
-			stageY = TOP_BAR_HEIGHT + Math.max(4, (this.clusterY - TOP_BAR_HEIGHT - stageHeight) / 2);
+			int openRight = this.playCardX - 16;
+			int openWidth = Math.max(100, openRight - this.margin);
+			int availableHeight = Math.max(104, this.clusterY - TOP_BAR_HEIGHT - 14);
+			stageHeight = Math.min(196, availableHeight);
+			stageWidth = Math.min(168, Math.max(100, (int) (stageHeight * 0.85f)));
+			stageX = this.margin + Math.max(0, (openWidth - stageWidth) / 2);
+			stageY = TOP_BAR_HEIGHT + Math.max(6, (this.clusterY - TOP_BAR_HEIGHT - stageHeight) / 2);
 		}
 
 		this.addDrawableChild(new PlayerPreviewWidget(stageX, stageY, stageWidth, stageHeight, this.client));
@@ -443,28 +425,17 @@ public class LoserTitleScreen extends Screen {
 		if (this.multiplayerTab != null) {
 			this.multiplayerTab.setSelected(mode == PlayMode.MULTIPLAYER);
 		}
-		if (this.quickActionButton != null) {
-			Text quickLabel = this.getQuickActionText();
-			this.quickActionButton.setMessage(quickLabel);
-			this.quickActionButton.setWidth(Math.min(110, Math.max(76, MenuFonts.width(this.textRenderer, quickLabel) + 18)));
-		}
 		if (this.playButton != null) {
 			this.playButton.setMessage(this.getPrimaryCtaText());
 		}
 		if (this.allItemsButton != null) {
 			int pad = this.height < 280 ? 11 : CARD_PADDING;
 			Text allLabel = this.getAllItemsText();
-			int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 16));
+			int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 14));
 			this.allItemsButton.setMessage(allLabel);
 			this.allItemsButton.setWidth(allWidth);
 			this.allItemsButton.setX(this.playCardX + this.playCardWidth - pad - allWidth);
 		}
-	}
-
-	private Text getQuickActionText() {
-		return this.playMode == PlayMode.SINGLEPLAYER
-			? Text.literal("+ New world")
-			: Text.literal("+ Add server");
 	}
 
 	private Text getPrimaryCtaText() {
@@ -489,17 +460,15 @@ public class LoserTitleScreen extends Screen {
 
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-		boolean panoramaRendered = false;
-		if (this.client != null && this.client.gameRenderer != null) {
-			try {
-				this.renderPanoramaBackground(context, delta);
-				panoramaRendered = true;
-			} catch (RuntimeException e) {
-				LoserMenuClient.LOGGER.debug("Panorama background unavailable; using gradient fallback.", e);
-			}
-		}
-
-		GlassBackdrop.renderBackdrop(context, this.width, this.height, this.client, panoramaRendered, true);
+		boolean sceneRendered = SceneBackdrop.renderScene(
+			context,
+			this.client,
+			this.width,
+			this.height,
+			delta,
+			() -> this.renderPanoramaBackground(context, delta)
+		);
+		GlassBackdrop.renderBackdrop(context, this.width, this.height, this.client, sceneRendered, false);
 	}
 
 	@Override
@@ -526,9 +495,6 @@ public class LoserTitleScreen extends Screen {
 
 		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
 		MenuFonts.drawBold(context, this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY);
-
-		int dividerTop = (TOP_BAR_HEIGHT - 12) / 2;
-		context.fill(this.rightDividerX, dividerTop, this.rightDividerX + 1, dividerTop + 12, BentoTheme.DIVIDER_SUBTLE);
 	}
 
 	private void renderPlayCardChrome(DrawContext context) {
@@ -546,7 +512,7 @@ public class LoserTitleScreen extends Screen {
 			false
 		);
 
-		// Segmented switcher recessed track
+		// Segmented switcher recessed track (borderless for cleaner nesting)
 		GlassBackdrop.fillRoundedRect(
 			context,
 			this.switchTrackX,
@@ -556,34 +522,16 @@ public class LoserTitleScreen extends Screen {
 			8,
 			BentoTheme.GLASS_SEGMENT_TRACK
 		);
-		GlassBackdrop.drawRoundedBorder(
-			context,
-			this.switchTrackX,
-			this.switchTrackY,
-			this.switchTrackWidth,
-			SWITCH_TRACK_HEIGHT,
-			8,
-			BentoTheme.BORDER_SUBTLE
-		);
 
-		// Central preview icon tile
+		// Clean borderless preview icon tile
 		GlassBackdrop.fillRoundedRect(
 			context,
 			this.previewIconX,
 			this.previewRowY,
 			PREVIEW_ICON_SIZE,
 			PREVIEW_ICON_SIZE,
-			8,
+			10,
 			BentoTheme.PREVIEW_ICON_BG
-		);
-		GlassBackdrop.drawRoundedBorder(
-			context,
-			this.previewIconX,
-			this.previewRowY,
-			PREVIEW_ICON_SIZE,
-			PREVIEW_ICON_SIZE,
-			8,
-			BentoTheme.BORDER_SUBTLE
 		);
 
 		int iconCx = this.previewIconX + PREVIEW_ICON_SIZE / 2;
@@ -594,7 +542,7 @@ public class LoserTitleScreen extends Screen {
 			BentoTheme.drawGlobeIcon(context, iconCx, iconCy, BentoTheme.TEXT_PRIMARY);
 		}
 
-		// Status copy next to the icon tile
+		// Status copy vertically centered beside the icon tile
 		int count = this.playMode == PlayMode.SINGLEPLAYER ? this.savedWorldCount : this.savedServerCount;
 		String statusTitle;
 		String statusSubtitle;
@@ -610,10 +558,12 @@ public class LoserTitleScreen extends Screen {
 		String trimmedTitle = MenuFonts.trimToWidth(this.textRenderer, statusTitle, maxCopyWidth);
 		String trimmedSubtitle = MenuFonts.trimToWidth(this.textRenderer, statusSubtitle, maxCopyWidth);
 
-		MenuFonts.drawBold(context, this.textRenderer, trimmedTitle, this.previewTextX, this.previewRowY + 2, BentoTheme.TEXT_PRIMARY);
-		MenuFonts.draw(context, this.textRenderer, trimmedSubtitle, this.previewTextX, this.previewRowY + 14, BentoTheme.TEXT_MUTED);
+		int copyHeight = this.textRenderer.fontHeight * 2 + 3;
+		int copyY = this.previewRowY + (PREVIEW_ICON_SIZE - copyHeight) / 2 + 1;
+		MenuFonts.drawBold(context, this.textRenderer, trimmedTitle, this.previewTextX, copyY, BentoTheme.TEXT_PRIMARY);
+		MenuFonts.draw(context, this.textRenderer, trimmedSubtitle, this.previewTextX, copyY + this.textRenderer.fontHeight + 3, BentoTheme.TEXT_MUTED);
 
-		// Compact card footer count label (left-aligned with All worlds/servers pill)
+		// Compact card footer count label (left-aligned with All worlds/servers ghost button)
 		String countLabel = count + " saved";
 		int countY = this.footerRowY + (FOOTER_BTN_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
 		MenuFonts.draw(context, this.textRenderer, countLabel, this.playCardX + pad, countY, BentoTheme.TEXT_MUTED);
@@ -627,7 +577,7 @@ public class LoserTitleScreen extends Screen {
 		boolean online = isOnlineSession(session);
 		String statusText = online ? "Online · Session" : "Offline · Local";
 
-		// Account / status summary frosted card
+		// Single unified frosted card for account summary + optional quick utility controls
 		GlassBackdrop.drawFrostedPanel(
 			context,
 			this.accountCardX,
@@ -645,15 +595,16 @@ public class LoserTitleScreen extends Screen {
 		int avatarY = this.clusterY + (CLUSTER_HEIGHT - AVATAR_SIZE) / 2;
 		this.renderAvatar(context, avatarX, avatarY);
 
-		// Small online/offline status dot with crisp dark ring at avatar bottom-right
+		// Subtle online/offline status dot with card-matched halo
 		int dotSize = 6;
 		int dotX = avatarX + AVATAR_SIZE - dotSize + 1;
 		int dotY = avatarY + AVATAR_SIZE - dotSize + 1;
-		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, 0xFF0B0D13);
+		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, 0xCC0C1018);
 		BentoTheme.drawStatusDot(context, dotX, dotY, dotSize, online ? BentoTheme.STATUS_ONLINE : BentoTheme.STATUS_OFFLINE);
 
 		int textX = avatarX + AVATAR_SIZE + 10;
-		int maxTextWidth = Math.max(24, (this.accountCardX + this.accountCardWidth - 10) - textX);
+		int textRight = this.showUtilityControls ? this.utilityDividerX - 8 : this.accountCardX + this.accountCardWidth - 10;
+		int maxTextWidth = Math.max(24, textRight - textX);
 		String trimmedName = MenuFonts.trimToWidth(this.textRenderer, username, maxTextWidth);
 		String trimmedStatus = MenuFonts.trimToWidth(this.textRenderer, statusText, maxTextWidth);
 
@@ -662,25 +613,14 @@ public class LoserTitleScreen extends Screen {
 		MenuFonts.drawBold(context, this.textRenderer, trimmedName, textX, textY, BentoTheme.TEXT_PRIMARY);
 		MenuFonts.draw(context, this.textRenderer, trimmedStatus, textX, textY + this.textRenderer.fontHeight + 2, BentoTheme.TEXT_MUTED);
 
-		// Quick utility slot card (Video & Sound shortcuts)
-		if (this.showUtilityCard) {
-			GlassBackdrop.drawFrostedPanel(
-				context,
-				this.utilityCardX,
-				this.clusterY,
-				UTILITY_CARD_WIDTH,
-				CLUSTER_HEIGHT,
-				CLUSTER_RADIUS,
-				BentoTheme.GLASS_PANEL_BG,
-				BentoTheme.BORDER_PANEL,
-				BentoTheme.SPECULAR_TOP,
-				false
-			);
+		if (this.showUtilityControls) {
+			int sepTop = this.clusterY + (CLUSTER_HEIGHT - 18) / 2;
+			context.fill(this.utilityDividerX, sepTop, this.utilityDividerX + 1, sepTop + 18, BentoTheme.DIVIDER_SUBTLE);
 		}
 	}
 
 	private void renderAvatar(DrawContext context, int x, int y) {
-		GlassBackdrop.fillRoundedRect(context, x - 1, y - 1, AVATAR_SIZE + 2, AVATAR_SIZE + 2, 4, BentoTheme.PREVIEW_ICON_BG);
+		GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.PREVIEW_ICON_BG);
 		boolean drawn = false;
 		if (this.avatarSkinSupplier != null) {
 			try {
@@ -695,9 +635,8 @@ public class LoserTitleScreen extends Screen {
 		}
 
 		if (!drawn) {
-			GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 3, BentoTheme.GLASS_CONTROL_HOVER);
+			GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.GLASS_CONTROL_HOVER);
 		}
-		GlassBackdrop.drawRoundedBorder(context, x - 1, y - 1, AVATAR_SIZE + 2, AVATAR_SIZE + 2, 4, BentoTheme.BORDER_SUBTLE);
 	}
 
 	private void renderFooter(DrawContext context) {

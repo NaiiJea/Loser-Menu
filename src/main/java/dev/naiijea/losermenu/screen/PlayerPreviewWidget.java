@@ -221,7 +221,8 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		int shadowHeight = Math.max(5, Math.min(8, availableModelHeight / 22));
 		int shadowX = x + (width - shadowWidth) / 2;
 		int shadowY = y + height - shadowHeight - 8;
-		SdfRenderer.drawSoftShadow(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight * 0.5f, 6.0f, 0x3A000000);
+		SdfRenderer.drawSoftShadow(context, shadowX - 4, shadowY - 1, shadowWidth + 8, shadowHeight + 2, (shadowHeight + 2) * 0.5f, 10.0f, 0x22000000);
+		SdfRenderer.drawSoftShadow(context, shadowX + 2, shadowY, Math.max(12, shadowWidth - 4), shadowHeight, shadowHeight * 0.5f, 4.5f, 0x3E000000);
 
 		boolean rendered = false;
 		if (this.modelsReady && !this.renderFailed) {

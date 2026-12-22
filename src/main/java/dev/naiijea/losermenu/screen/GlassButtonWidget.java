@@ -179,7 +179,7 @@ public class GlassButtonWidget extends PressableWidget {
 			);
 		}
 
-		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
+		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textColor = BentoTheme.lerpColor(textIdle, BentoTheme.TEXT_HOVER, Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.4f));
 		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
@@ -205,27 +205,6 @@ public class GlassButtonWidget extends PressableWidget {
 		int bgColor = BentoTheme.lerpColor(unselectedBg, selectedBg, this.selectProgress);
 		if ((bgColor >>> 24) > 0) {
 			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
-		}
-
-		if (this.selectProgress > 0.01f) {
-			GlassBackdrop.drawRoundedBorder(
-				context,
-				x,
-				y,
-				width,
-				height,
-				radius,
-				BentoTheme.withAlpha(BentoTheme.BORDER_SEGMENT, this.selectProgress)
-			);
-			if (width > radius * 2 + 2) {
-				context.fill(
-					x + radius,
-					y + 1,
-					x + width - radius,
-					y + 2,
-					BentoTheme.withAlpha(BentoTheme.SPECULAR_TOP, this.selectProgress)
-				);
-			}
 		}
 
 		if (this.focusProgress > 0.01f) {
@@ -307,13 +286,13 @@ public class GlassButtonWidget extends PressableWidget {
 	}
 
 	private void drawSubtlePill(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
-		int radius = Math.min(5, height / 2);
+		int radius = Math.min(6, height / 2);
 		float activeHover = Math.min(1.0f, this.hoverProgress + this.pressProgress * 0.4f);
-		int bgColor = BentoTheme.lerpColor(BentoTheme.SUBTLE_PILL_BG, BentoTheme.SUBTLE_PILL_HOVER, activeHover);
-		int borderColor = BentoTheme.lerpColor(BentoTheme.BORDER_SUBTLE, BentoTheme.BORDER_HOVER, activeHover);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.SUBTLE_PILL_HOVER, activeHover);
 
-		GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
-		GlassBackdrop.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+		if ((bgColor >>> 24) > 0) {
+			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		}
 
 		if (this.focusProgress > 0.01f) {
 			GlassBackdrop.drawRoundedBorder(

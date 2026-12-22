@@ -7,51 +7,47 @@ import net.minecraft.client.gui.DrawContext;
  * Loser-Launcher's monochrome Monolith palette.
  */
 public final class BentoTheme {
-	// Fallback backdrop gradient (when 3D panorama renderer is unavailable)
-	public static final int FALLBACK_TOP = 0xFF0A0D14;
-	public static final int FALLBACK_MID = 0xFF101521;
-	public static final int FALLBACK_BOTTOM = 0xFF07090F;
+	// Bright atmospheric fallback backdrop gradient (when panorama/world renderer is unavailable)
+	public static final int FALLBACK_TOP = 0xFF1A2538;
+	public static final int FALLBACK_MID = 0xFF24344D;
+	public static final int FALLBACK_BOTTOM = 0xFF111826;
 
-	// Atmospheric panorama scrim & subtle vignettes
-	public static final int SCRIM_TINT = 0x1207090F;
-	public static final int FALLBACK_BLUR_WASH = 0x2407090F;
-	public static final int SCRIM_TOP = 0x7A05070C;
-	public static final int SCRIM_BOTTOM = 0x8A05070C;
+	// Atmospheric ultra-light contrast fades
+	public static final int SCRIM_TINT = 0x0005070C;
+	public static final int FALLBACK_BLUR_WASH = 0x1607090F;
+	public static final int TOP_FADE_START = 0x3605070C;
+	public static final int SCRIM_TOP = 0x3605070C;
+	public static final int SCRIM_BOTTOM = 0x4E05070C;
 	public static final int SCRIM_CLEAR = 0x0005070C;
-	public static final int VIGNETTE_CORNER_ALPHA = 0x0B;
 
-	// Full-width borderless top strip & soft edge gradients
-	public static final int TOP_BAR_BG = 0x8206080E;
-	public static final int TOP_BAR_BG_BOTTOM = 0x5E06080E;
-	public static final int TOP_BAR_HAIRLINE = 0x18FFFFFF;
-	public static final int TOP_EDGE_FEATHER = 0x3E05070C;
-	public static final int FOOTER_EDGE_GRADIENT = 0x9E05070C;
+	// Transparent floating top bar & soft bottom edge gradient
+	public static final int FOOTER_EDGE_GRADIENT = 0x5605070C;
 
-	// Translucent frosted-glass surfaces
-	public static final int GLASS_PANEL_BG = 0x820B0D13;
-	public static final int GLASS_PILL_BG = 0x5A0A0D12;
-	public static final int PREVIEW_ICON_BG = 0x5A070A10;
-	public static final int SUBTLE_PILL_BG = 0x18FFFFFF;
-	public static final int SUBTLE_PILL_HOVER = 0x2AFFFFFF;
-	public static final int NAMEPLATE_BG = 0xA40A0E16;
-	public static final int GLASS_CONTROL_BG = 0x12FFFFFF;
-	public static final int GLASS_CONTROL_HOVER = 0x20FFFFFF;
-	public static final int GLASS_SEGMENT_TRACK = 0x4807090D;
+	// Soft translucent frosted-glass surfaces
+	public static final int GLASS_PANEL_BG = 0x620C1018;
+	public static final int GLASS_PILL_BG = 0x520C1018;
+	public static final int PREVIEW_ICON_BG = 0x18FFFFFF;
+	public static final int SUBTLE_PILL_BG = 0x00FFFFFF;
+	public static final int SUBTLE_PILL_HOVER = 0x1FFFFFFF;
+	public static final int NAMEPLATE_BG = 0x7A0A0E16;
+	public static final int GLASS_CONTROL_BG = 0x10FFFFFF;
+	public static final int GLASS_CONTROL_HOVER = 0x1EFFFFFF;
+	public static final int GLASS_SEGMENT_TRACK = 0x3806090F;
 	public static final int GLASS_SEGMENT_ACTIVE = 0x24FFFFFF;
-	public static final int GLASS_SHEEN_TOP = 0x0CFFFFFF;
-	public static final int GLASS_SHEEN_PILL = 0x07FFFFFF;
+	public static final int GLASS_SHEEN_TOP = 0x09FFFFFF;
+	public static final int GLASS_SHEEN_PILL = 0x06FFFFFF;
 	public static final int GLASS_SHEEN_BOTTOM = 0x00FFFFFF;
 
-	// Restrained hairline borders & specular highlights
-	public static final int BORDER_SUBTLE = 0x12FFFFFF;
-	public static final int BORDER_PANEL = 0x14FFFFFF;
-	public static final int BORDER_PILL = 0x10FFFFFF;
-	public static final int BORDER_SEGMENT = 0x1CFFFFFF;
-	public static final int BORDER_HOVER = 0x28FFFFFF;
+	// Restrained hairline borders
+	public static final int BORDER_SUBTLE = 0x10FFFFFF;
+	public static final int BORDER_PANEL = 0x16FFFFFF;
+	public static final int BORDER_PILL = 0x14FFFFFF;
+	public static final int BORDER_SEGMENT = 0x14FFFFFF;
+	public static final int BORDER_HOVER = 0x24FFFFFF;
 	public static final int BORDER_FOCUS = 0x88F5F5F7;
-	public static final int SPECULAR_TOP = 0x12FFFFFF;
-	public static final int SPECULAR_PILL = 0x0AFFFFFF;
-	public static final int DIVIDER_SUBTLE = 0x18FFFFFF;
+	public static final int SPECULAR_TOP = 0x0FFFFFFF;
+	public static final int SPECULAR_PILL = 0x08FFFFFF;
+	public static final int DIVIDER_SUBTLE = 0x16FFFFFF;
 
 	// Primary CTA (crisp monochrome white/silver matching Loser-Launcher)
 	public static final int CTA_BG_IDLE = 0xEBF1F3F6;
@@ -111,44 +107,9 @@ public final class BentoTheme {
 	}
 
 	public static void drawPanoramaScrim(DrawContext context, int width, int height) {
-		context.fill(0, 0, width, height, SCRIM_TINT);
-
-		// Soft vertical scrim behind the top strip and bottom bar/footer
-		int topHeight = Math.max(1, (height * 24) / 100);
-		context.fillGradient(0, 0, width, topHeight, SCRIM_TOP, SCRIM_CLEAR);
-
-		int bottomHeight = Math.max(1, (height * 34) / 100);
+		// Gentle bottom fade so bottom cards and footer stay crisp without darkening the live scene or sky
+		int bottomHeight = Math.max(1, (height * 22) / 100);
 		context.fillGradient(0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
-
-		// Subtle corner vignettes so white text stays crisp over bright panorama areas
-		int cornerW = Math.max(110, (width * 38) / 100);
-		int cornerH = Math.max(84, (height * 34) / 100);
-		drawCornerVignette(context, 0, height, cornerW, cornerH, true, true);
-		drawCornerVignette(context, width, height, cornerW, cornerH, false, true);
-
-		int topCornerW = Math.max(96, (width * 30) / 100);
-		int topCornerH = Math.max(48, (height * 18) / 100);
-		drawCornerVignette(context, 0, 0, topCornerW, topCornerH, true, false);
-		drawCornerVignette(context, width, 0, topCornerW, topCornerH, false, false);
-	}
-
-	private static void drawCornerVignette(
-		DrawContext context,
-		int anchorX,
-		int anchorY,
-		int radiusX,
-		int radiusY,
-		boolean isLeft,
-		boolean isBottom
-	) {
-		float w = Math.max(24.0f, radiusX * 0.72f);
-		float h = Math.max(24.0f, radiusY * 0.72f);
-		float feather = Math.max(w, h) * 0.65f;
-		float x = isLeft ? anchorX - w * 0.35f : anchorX - w * 0.65f;
-		float y = isBottom ? anchorY - h * 0.65f : anchorY - h * 0.35f;
-		float r = Math.min(w, h) * 0.5f;
-		int color = (0x36 << 24) | 0x05070C;
-		SdfRenderer.drawSoftShadow(context, x, y, w, h, r, feather, color);
 	}
 
 	public static int withAlpha(int color, float alphaScale) {
@@ -161,9 +122,8 @@ public final class BentoTheme {
 		if (width <= 0 || height <= 0) {
 			return;
 		}
-		context.fillGradient(0, 0, width, height, TOP_BAR_BG, TOP_BAR_BG_BOTTOM);
-		context.fill(0, height - 1, width, height, TOP_BAR_HAIRLINE);
-		context.fillGradient(0, height, width, height + 26, TOP_EDGE_FEATHER, SCRIM_CLEAR);
+		int fadeHeight = Math.max(height + 24, 60);
+		context.fillGradient(0, 0, width, fadeHeight, TOP_FADE_START, SCRIM_CLEAR);
 	}
 
 	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
@@ -222,11 +182,6 @@ public final class BentoTheme {
 			GLASS_SHEEN_BOTTOM
 		);
 
-		// Delicate top inner specular highlight
-		if (width > clampedRadius * 2 + 2) {
-			context.fill(x + clampedRadius, y + 1, x + width - clampedRadius, y + 2, specularColor);
-		}
-
 		drawRoundedBorder(context, x, y, width, height, clampedRadius, borderColor);
 
 		if (focused) {
@@ -269,10 +224,6 @@ public final class BentoTheme {
 				GLASS_SHEEN_PILL,
 				GLASS_SHEEN_BOTTOM
 			);
-		}
-
-		if (width > radius * 2 + 2) {
-			context.fill(x + radius, y + 1, x + width - radius, y + 2, SPECULAR_PILL);
 		}
 
 		drawRoundedBorder(context, x, y, width, height, radius, borderColor);
