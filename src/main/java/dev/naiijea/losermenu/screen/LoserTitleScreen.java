@@ -40,6 +40,7 @@ public class LoserTitleScreen extends Screen {
 	private static final int PANEL_RADIUS = 14;
 	private static final int CLUSTER_RADIUS = 12;
 	private static final int CARD_PADDING = 14;
+	private static final int COMPACT_CARD_PADDING = 10;
 	private static final int SWITCH_TRACK_HEIGHT = 28;
 	private static final int PREVIEW_ICON_SIZE = 40;
 	private static final int CTA_HEIGHT = 32;
@@ -203,14 +204,24 @@ public class LoserTitleScreen extends Screen {
 
 		// Footer & bottom-right decluttered play card geometry
 		this.footerY = this.height - 15;
+		int pad = this.getCardPadding();
+		int bottomPad = compactHeight ? 10 : 12;
+		int rowGap = compactHeight ? 7 : 11;
+		int ctaGap = compactHeight ? 8 : 12;
+		int footerGap = compactHeight ? 7 : 10;
+
 		this.playCardWidth = Math.min(252, Math.max(212, (int) (this.width * 0.32f)));
-		this.playCardHeight = compactHeight ? 148 : 164;
+		this.playCardHeight = pad
+			+ SWITCH_TRACK_HEIGHT
+			+ rowGap
+			+ PREVIEW_ICON_SIZE
+			+ ctaGap
+			+ CTA_HEIGHT
+			+ footerGap
+			+ FOOTER_BTN_HEIGHT
+			+ bottomPad;
 		this.playCardX = this.width - this.margin - this.playCardWidth;
 		this.playCardY = Math.max(TOP_BAR_HEIGHT + 8, this.footerY - 12 - this.playCardHeight);
-
-		int pad = compactHeight ? 11 : CARD_PADDING;
-		int rowGap = compactHeight ? 8 : 11;
-		int ctaGap = compactHeight ? 9 : 13;
 
 		// Row 1: Segmented switcher inside play card
 		this.switchTrackX = this.playCardX + pad;
@@ -268,7 +279,7 @@ public class LoserTitleScreen extends Screen {
 		this.addDrawableChild(this.playButton);
 
 		// Row 4: Minimal footer row inside Play card (count + ghost All worlds/servers link)
-		this.footerRowY = Math.min(this.playCardY + this.playCardHeight - pad - FOOTER_BTN_HEIGHT, ctaY + CTA_HEIGHT + rowGap - 2);
+		this.footerRowY = ctaY + CTA_HEIGHT + footerGap;
 		Text allLabel = this.getAllItemsText();
 		int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 14));
 		int allX = this.playCardX + this.playCardWidth - pad - allWidth;
@@ -433,6 +444,10 @@ public class LoserTitleScreen extends Screen {
 		}
 	}
 
+	private int getCardPadding() {
+		return this.height < 280 ? COMPACT_CARD_PADDING : CARD_PADDING;
+	}
+
 	private void setPlayMode(PlayMode mode) {
 		this.playMode = mode;
 		if (this.singleplayerTab != null) {
@@ -445,7 +460,7 @@ public class LoserTitleScreen extends Screen {
 			this.playButton.setMessage(this.getPrimaryCtaText());
 		}
 		if (this.allItemsButton != null) {
-			int pad = this.height < 280 ? 11 : CARD_PADDING;
+			int pad = this.getCardPadding();
 			Text allLabel = this.getAllItemsText();
 			int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 14));
 			this.allItemsButton.setMessage(allLabel);
@@ -515,7 +530,7 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private void renderPlayCardChrome(DrawContext context) {
-		int pad = this.height < 280 ? 11 : CARD_PADDING;
+		int pad = this.getCardPadding();
 		GlassBackdrop.drawFrostedPanel(
 			context,
 			this.playCardX,
