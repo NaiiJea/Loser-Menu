@@ -40,10 +40,17 @@ if (hasJava25) {
 	}
 
 	java {
-		withSourcesJar()
-
 		sourceCompatibility = JavaVersion.VERSION_25
 		targetCompatibility = JavaVersion.VERSION_25
+	}
+
+	tasks.register('fabricCompileVerify') {
+		group = 'verification'
+		description = "Resolves compile dependencies for Fabric ${project.minecraft_version}."
+		doLast {
+			def resolved = configurations.compileClasspath.resolve()
+			logger.lifecycle("Verified ${resolved.size()} compileClasspath artifacts for Fabric ${project.minecraft_version}.")
+		}
 	}
 
 	jar {
@@ -95,6 +102,15 @@ if (hasJava25) {
 
 	tasks.withType(Jar).configureEach {
 		enabled = false
+	}
+
+	tasks.register('fabricCompileVerify') {
+		group = 'verification'
+		description = "Verifies Fabric Loader and Fabric API resolution for ${project.minecraft_version}."
+		doLast {
+			def resolved = configurations.fabricCompileVerify.resolve()
+			logger.lifecycle("Verified ${resolved.size()} Fabric artifacts for ${project.minecraft_version} (loader ${project.loader_version}, api ${project.fabric_version}).")
+		}
 	}
 
 	tasks.named('build').configure {
