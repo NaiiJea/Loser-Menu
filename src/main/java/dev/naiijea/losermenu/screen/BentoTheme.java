@@ -12,32 +12,32 @@ public final class BentoTheme {
 	public static final int FALLBACK_MID = 0xFF24344D;
 	public static final int FALLBACK_BOTTOM = 0xFF111826;
 
-	// Atmospheric ultra-light contrast fades
-	public static final int SCRIM_TINT = 0x0005070C;
-	public static final int FALLBACK_BLUR_WASH = 0x1607090F;
-	public static final int TOP_FADE_START = 0x3605070C;
-	public static final int SCRIM_TOP = 0x3605070C;
-	public static final int SCRIM_BOTTOM = 0x4E05070C;
-	public static final int SCRIM_CLEAR = 0x0005070C;
+	// Atmospheric ultra-light contrast fades (neutral obsidian)
+	public static final int SCRIM_TINT = 0x0007080A;
+	public static final int FALLBACK_BLUR_WASH = 0x1608090C;
+	public static final int TOP_FADE_START = 0x3807080A;
+	public static final int SCRIM_TOP = 0x3807080A;
+	public static final int SCRIM_BOTTOM = 0x5007080A;
+	public static final int SCRIM_CLEAR = 0x0007080A;
 
 	// Transparent floating top bar & soft bottom edge gradient
-	public static final int FOOTER_EDGE_GRADIENT = 0x5605070C;
+	public static final int FOOTER_EDGE_GRADIENT = 0x5807080A;
 
 	// Monochrome/frosted startup launch veil
-	public static final int LAUNCH_VEIL_BASE = 0xFF07090E;
+	public static final int LAUNCH_VEIL_BASE = 0xFF07080A;
 	public static final int LAUNCH_VEIL_FROST_TOP = 0x18FFFFFF;
 	public static final int LAUNCH_VEIL_FROST_BOTTOM = 0x00FFFFFF;
 
-	// Soft translucent frosted-glass surfaces
-	public static final int GLASS_PANEL_BG = 0x620C1018;
-	public static final int GLASS_PILL_BG = 0x520C1018;
+	// Soft translucent obsidian frosted-glass surfaces
+	public static final int GLASS_PANEL_BG = 0x6A0A0B0F;
+	public static final int GLASS_PILL_BG = 0x560A0B0F;
 	public static final int PREVIEW_ICON_BG = 0x18FFFFFF;
 	public static final int SUBTLE_PILL_BG = 0x00FFFFFF;
 	public static final int SUBTLE_PILL_HOVER = 0x1FFFFFFF;
-	public static final int NAMEPLATE_BG = 0x7A0A0E16;
+	public static final int NAMEPLATE_BG = 0x7E090A0D;
 	public static final int GLASS_CONTROL_BG = 0x10FFFFFF;
 	public static final int GLASS_CONTROL_HOVER = 0x1EFFFFFF;
-	public static final int GLASS_SEGMENT_TRACK = 0x3806090F;
+	public static final int GLASS_SEGMENT_TRACK = 0x4206070A;
 	public static final int GLASS_SEGMENT_ACTIVE = 0x24FFFFFF;
 	public static final int GLASS_SHEEN_TOP = 0x09FFFFFF;
 	public static final int GLASS_SHEEN_PILL = 0x06FFFFFF;
@@ -55,9 +55,9 @@ public final class BentoTheme {
 	public static final int DIVIDER_SUBTLE = 0x16FFFFFF;
 
 	// Primary CTA (crisp monochrome white/silver matching Loser-Launcher)
-	public static final int CTA_BG_IDLE = 0xEBF1F3F6;
+	public static final int CTA_BG_IDLE = 0xF2F4F5F7;
 	public static final int CTA_BG_HOVER = 0xFFFFFFFF;
-	public static final int CTA_TEXT = 0xFF0A0C10;
+	public static final int CTA_TEXT = 0xFF090A0D;
 	public static final int CTA_BORDER_IDLE = 0x2EFFFFFF;
 	public static final int CTA_BORDER_HOVER = 0x66FFFFFF;
 	public static final int CTA_SHEEN_TOP = 0x42FFFFFF;
@@ -77,8 +77,41 @@ public final class BentoTheme {
 	// Typography
 	public static final int TEXT_PRIMARY = 0xFFF5F6F8;
 	public static final int TEXT_HOVER = 0xFFFFFFFF;
-	public static final int TEXT_SECONDARY = 0xFFC0C6D0;
-	public static final int TEXT_MUTED = 0xFF9098A6;
+	public static final int TEXT_SECONDARY = 0xFFC2C6CE;
+	public static final int TEXT_MUTED = 0xFF8E94A0;
+
+	// Fixed shared layout dimensions (no dynamic resizing on hover/tab switch)
+	public static final int TOP_BAR_HEIGHT = 40;
+	public static final int UTILITY_BUTTON_SIZE = 24;
+	public static final int NAV_TAB_HEIGHT = 24;
+	public static final int NAV_TAB_WIDTH = 66;
+	public static final int NAV_GAP = 8;
+
+	public static final int PANEL_RADIUS = 14;
+	public static final int CLUSTER_RADIUS = 12;
+	public static final int CARD_OPTION_RADIUS = 10;
+	public static final int CONTROL_RADIUS = 8;
+
+	public static final int PLAY_CARD_WIDTH = 244;
+	public static final int ALL_ITEMS_BUTTON_WIDTH = 94;
+	public static final int PROFILE_CLUSTER_WIDTH = 244;
+	public static final int CLUSTER_HEIGHT = 44;
+
+	public static final int PLAY_SCREEN_CARD_WIDTH = 520;
+	public static final int PLAY_SCREEN_CARD_HEIGHT = 344;
+
+	public static final int SETTINGS_SCREEN_CARD_WIDTH = 468;
+	public static final int OPTION_CARD_HEIGHT = 48;
+	public static final int OPTION_CARD_GAP = 10;
+
+	public static final int BACK_BUTTON_WIDTH = 66;
+	public static final int BACK_BUTTON_HEIGHT = 22;
+	public static final int PRIMARY_ACTION_WIDTH = 104;
+	public static final int PRIMARY_ACTION_HEIGHT = 28;
+	public static final int SECONDARY_ACTION_WIDTH = 86;
+	public static final int REFRESH_ACTION_WIDTH = 68;
+	public static final int VANILLA_LINK_WIDTH = 114;
+	public static final int SWITCH_TRACK_WIDTH = 220;
 
 	// Stage shadow
 	public static final int STAGE_SHADOW_OUTER = 0x1A000000;

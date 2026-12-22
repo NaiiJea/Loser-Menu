@@ -25,4 +25,8 @@ Run a development client:
 
 ## Status
 
-Initial project scaffold and `TitleScreen` hook (minimal placeholder UI).
+Custom monochrome obsidian/glass title screen (`LoserTitleScreen`), Play screen (`LoserPlayScreen`), and Settings screen (`LoserSettingsScreen`).
+
+## License
+
+This project is licensed under the GNU General Public License v3.0 (`GPL-3.0-only`). See [LICENSE](LICENSE) for details.

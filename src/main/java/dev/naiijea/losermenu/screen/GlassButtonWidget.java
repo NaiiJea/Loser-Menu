@@ -142,9 +142,19 @@ public class GlassButtonWidget extends PressableWidget {
 		float dt = Math.max(0.001f, Math.min(0.05f, (now - this.lastFrameNanos) / 1_000_000_000.0f));
 		this.lastFrameNanos = now;
 
-		float hoverTarget = (this.isHovered() || this.isFocused()) ? 1.0f : 0.0f;
+		int x = this.getX();
+		int y = this.getY();
+		int width = this.getWidth();
+		int height = this.getHeight();
+
+		boolean pointerHovered = this.active && this.visible
+			&& mouseX >= x && mouseX < x + width
+			&& mouseY >= y && mouseY < y + height;
+		this.hovered = pointerHovered;
+
+		float hoverTarget = pointerHovered ? 1.0f : 0.0f;
 		float selectTarget = this.selected ? 1.0f : 0.0f;
-		float focusTarget = this.isFocused() ? 1.0f : 0.0f;
+		float focusTarget = (this.isFocused() && this.active && this.visible) ? 1.0f : 0.0f;
 
 		this.hoverProgress = approach(this.hoverProgress, hoverTarget, HOVER_RESPONSE, dt);
 		this.selectProgress = approach(this.selectProgress, selectTarget, SELECT_RESPONSE, dt);
@@ -156,10 +166,6 @@ public class GlassButtonWidget extends PressableWidget {
 			return;
 		}
 
-		int x = this.getX();
-		int y = this.getY();
-		int width = this.getWidth();
-		int height = this.getHeight();
 		TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
 
 		switch (this.variant) {
@@ -255,9 +261,7 @@ public class GlassButtonWidget extends PressableWidget {
 
 	private void drawPrimary(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height, float alpha) {
 		int radius = height / 2;
-		// Subtle hover lift that gently settles back down on press
-		int liftY = (this.active && this.hoverProgress > 0.45f && this.pressProgress < 0.35f) ? -1 : 0;
-		int drawY = y + liftY;
+		int drawY = y;
 
 		int hoverBg = BentoTheme.lerpColor(BentoTheme.CTA_BG_IDLE, BentoTheme.CTA_BG_HOVER, this.hoverProgress);
 		int bgColor = BentoTheme.withAlpha(BentoTheme.lerpColor(hoverBg, 0xFFDCE2EA, this.pressProgress * 0.45f), alpha);

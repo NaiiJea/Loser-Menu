@@ -1,8 +1,5 @@
 package dev.naiijea.losermenu.screen;
 
-import dev.naiijea.losermenu.LoserMenuClient;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.option.AccessibilityOptionsScreen;
@@ -12,12 +9,10 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.option.SoundOptionsScreen;
 import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
 import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,19 +21,17 @@ import java.util.List;
  * standard settings pages with a clean Vanilla Options fallback.
  */
 public class LoserSettingsScreen extends Screen {
-	private static final String BRAND_TITLE = "LOSER";
-	private static final int TOP_BAR_HEIGHT = 40;
-	private static final int UTILITY_BUTTON_SIZE = 24;
-	private static final int PANEL_RADIUS = 14;
+	private static final String BRAND_TITLE = MenuChrome.BRAND_TITLE;
+	private static final int TOP_BAR_HEIGHT = BentoTheme.TOP_BAR_HEIGHT;
+	private static final int PANEL_RADIUS = BentoTheme.PANEL_RADIUS;
 	private static final int CARD_PADDING = 18;
-	private static final int OPTION_HEIGHT = 46;
-	private static final int OPTION_GAP = 10;
+	private static final int OPTION_HEIGHT = BentoTheme.OPTION_CARD_HEIGHT;
+	private static final int OPTION_GAP = BentoTheme.OPTION_CARD_GAP;
 	private static final float FADE_DURATION_SEC = 0.20f;
 	private static final int FADE_SLIDE_PX = 4;
 
 	private final Screen parent;
 	private final LobbySceneController lobbyController;
-	private boolean hasModMenu;
 
 	private int margin;
 	private int footerY;
@@ -65,9 +58,8 @@ public class LoserSettingsScreen extends Screen {
 	@Override
 	protected void init() {
 		this.lobbyController.onScreenAttach(this.client, this.width, this.height);
-		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
-		this.margin = Math.max(16, Math.min(28, this.width / 28));
-		this.footerY = this.height - 15;
+		this.margin = MenuChrome.margin(this.width);
+		this.footerY = MenuChrome.footerY(this.height);
 
 		this.trackedWidgets.clear();
 		this.trackedWidgetBaseY.clear();
@@ -79,107 +71,25 @@ public class LoserSettingsScreen extends Screen {
 			this.fadeClockStarted = false;
 		}
 
-		// Top bar matching LoserTitleScreen
-		int brandWidth = MenuFonts.boldWidth(this.textRenderer, BRAND_TITLE);
-		int brandRight = this.margin + brandWidth;
-
-		int quitX = this.width - this.margin - UTILITY_BUTTON_SIZE;
-		int utilY = (TOP_BAR_HEIGHT - UTILITY_BUTTON_SIZE) / 2;
-		int fullscreenX = quitX - 6 - UTILITY_BUTTON_SIZE;
-
-		int navHeight = 24;
-		int navY = (TOP_BAR_HEIGHT - navHeight) / 2;
-		int navGap = 10;
-
-		Text playLabel = Text.literal("Play");
-		Text modsLabel = Text.literal("Mods");
-		Text optionsLabel = Text.translatable("menu.options");
-
-		int playTabWidth = MenuFonts.width(this.textRenderer, playLabel) + 18;
-		int modsTabWidth = this.hasModMenu ? MenuFonts.width(this.textRenderer, modsLabel) + 18 : 0;
-		int optionsTabWidth = MenuFonts.width(this.textRenderer, optionsLabel) + 18;
-
-		int totalNavWidth = playTabWidth + navGap + optionsTabWidth + (this.hasModMenu ? modsTabWidth + navGap : 0);
-		int minNavX = brandRight + 12;
-		int maxNavX = Math.max(minNavX, fullscreenX - 12 - totalNavWidth);
-		int navX = Math.max(minNavX, Math.min(maxNavX, (this.width - totalNavWidth) / 2));
-
-		this.addTrackedButton(new GlassButtonWidget(
-			navX,
-			navY,
-			playTabWidth,
-			navHeight,
-			playLabel,
-			GlassButtonWidget.Variant.NAV_TAB,
-			false,
-			null,
-			() -> this.client.setScreen(new LoserPlayScreen(this.parent, this.lobbyController, LoserPlayScreen.Tab.SINGLEPLAYER))
-		));
-		navX += playTabWidth + navGap;
-
-		if (this.hasModMenu) {
-			this.addTrackedButton(new GlassButtonWidget(
-				navX,
-				navY,
-				modsTabWidth,
-				navHeight,
-				modsLabel,
-				GlassButtonWidget.Variant.NAV_TAB,
-				false,
-				null,
-				this::openModMenuScreen
-			));
-			navX += modsTabWidth + navGap;
+		// Shared top bar chrome
+		for (GlassButtonWidget button : MenuChrome.createTopBarButtons(
+			this,
+			this.client,
+			this.textRenderer,
+			this.width,
+			MenuChrome.TopNavTab.OPTIONS,
+			() -> this.client.setScreen(new LoserPlayScreen(this.parent, this.lobbyController, LoserPlayScreen.Tab.SINGLEPLAYER)),
+			() -> this.setFocused(null)
+		)) {
+			this.addTrackedButton(button);
 		}
 
-		this.addTrackedButton(new GlassButtonWidget(
-			navX,
-			navY,
-			optionsTabWidth,
-			navHeight,
-			optionsLabel,
-			GlassButtonWidget.Variant.NAV_TAB,
-			true,
-			null,
-			() -> {}
-		));
-
-		GlassButtonWidget fullscreenButton = new GlassButtonWidget(
-			fullscreenX,
-			utilY,
-			UTILITY_BUTTON_SIZE,
-			UTILITY_BUTTON_SIZE,
-			Text.empty(),
-			GlassButtonWidget.Variant.ICON_UTILITY,
-			GlassButtonWidget.Icon.FULLSCREEN,
-			false,
-			null,
-			this::toggleFullscreen
-		);
-		fullscreenButton.setTooltip(Tooltip.of(Text.literal("Toggle Fullscreen")));
-		this.addTrackedButton(fullscreenButton);
-
-		GlassButtonWidget quitButton = new GlassButtonWidget(
-			quitX,
-			utilY,
-			UTILITY_BUTTON_SIZE,
-			UTILITY_BUTTON_SIZE,
-			Text.translatable("menu.quit"),
-			GlassButtonWidget.Variant.DANGER_COMPACT,
-			GlassButtonWidget.Icon.CLOSE,
-			false,
-			null,
-			() -> this.client.scheduleStop()
-		);
-		quitButton.setTooltip(Tooltip.of(Text.translatable("menu.quit")));
-		this.addTrackedButton(quitButton);
-
-		// Centered monochrome frosted settings card
+		// Centered monochrome frosted settings card (fixed launcher-matched dimensions)
 		int headerHeight = this.textRenderer.fontHeight * 2 + 4;
 		int gridHeight = OPTION_HEIGHT * 3 + OPTION_GAP * 2;
-		int footerRowHeight = 22;
+		int footerRowHeight = BentoTheme.BACK_BUTTON_HEIGHT;
 
-		this.cardWidth = Math.min(480, Math.max(280, this.width - this.margin * 2));
+		this.cardWidth = Math.min(BentoTheme.SETTINGS_SCREEN_CARD_WIDTH, Math.max(280, this.width - this.margin * 2));
 		this.cardHeight = CARD_PADDING + headerHeight + 16 + gridHeight + 16 + footerRowHeight + CARD_PADDING;
 		this.cardX = (this.width - this.cardWidth) / 2;
 		this.cardY = TOP_BAR_HEIGHT + Math.max(8, (this.footerY - 12 - TOP_BAR_HEIGHT - this.cardHeight) / 2);
@@ -189,7 +99,7 @@ public class LoserSettingsScreen extends Screen {
 		int colWidth = (this.cardWidth - CARD_PADDING * 2 - OPTION_GAP) / 2;
 		int rightColX = gridX + colWidth + OPTION_GAP;
 
-		GlassButtonWidget videoButton = this.createOptionCard(
+		this.createOptionCard(
 			gridX,
 			gridY,
 			colWidth,
@@ -247,35 +157,32 @@ public class LoserSettingsScreen extends Screen {
 		);
 
 		int bottomY = gridY + gridHeight + 16;
-		Text backLabel = Text.literal("← Back");
-		int backWidth = Math.max(58, MenuFonts.width(this.textRenderer, backLabel) + 16);
 		this.addTrackedButton(new GlassButtonWidget(
 			gridX,
 			bottomY,
-			backWidth,
+			BentoTheme.BACK_BUTTON_WIDTH,
 			footerRowHeight,
-			backLabel,
+			Text.literal("← Back"),
 			GlassButtonWidget.Variant.SUBTLE_PILL,
 			false,
 			null,
 			this::close
 		));
 
-		Text vanillaLabel = Text.literal("Vanilla Options...");
-		int vanillaWidth = Math.max(96, MenuFonts.width(this.textRenderer, vanillaLabel) + 16);
+		int vanillaWidth = BentoTheme.VANILLA_LINK_WIDTH;
 		this.addTrackedButton(new GlassButtonWidget(
 			this.cardX + this.cardWidth - CARD_PADDING - vanillaWidth,
 			bottomY,
 			vanillaWidth,
 			footerRowHeight,
-			vanillaLabel,
+			Text.literal("Vanilla Options..."),
 			GlassButtonWidget.Variant.SUBTLE_PILL,
 			false,
 			null,
 			() -> this.client.setScreen(new OptionsScreen(this, this.client.options))
 		));
 
-		this.setInitialFocus(videoButton);
+		this.setFocused(null);
 		this.applyFadeToWidgets();
 	}
 
@@ -311,6 +218,7 @@ public class LoserSettingsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		this.setFocused(null);
 		this.attachPending = true;
 		super.removed();
 	}
@@ -386,12 +294,7 @@ public class LoserSettingsScreen extends Screen {
 	}
 
 	private void renderTopBar(DrawContext context, float alpha, int offsetY) {
-		if (alpha <= 0.01f) {
-			return;
-		}
-		GlassBackdrop.drawTopStrip(context, this.width, TOP_BAR_HEIGHT, alpha);
-		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1 + offsetY;
-		MenuFonts.drawBold(context, this.textRenderer, BRAND_TITLE, this.margin, textY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
+		MenuChrome.renderTopBar(context, this.textRenderer, this.width, alpha, offsetY);
 	}
 
 	private void renderCard(DrawContext context, float alpha, int offsetY) {
@@ -427,45 +330,6 @@ public class LoserSettingsScreen extends Screen {
 	}
 
 	private void renderFooter(DrawContext context, float alpha, int offsetY) {
-		if (alpha <= 0.01f) {
-			return;
-		}
-		GlassBackdrop.drawFooterEdgeGradient(context, this.width, this.height, alpha);
-
-		String versionText = "  ·  Fabric " + SharedConstants.getGameVersion().name();
-		String rightText = "Not affiliated with Mojang AB";
-
-		int brandWidth = MenuFonts.boldWidth(this.textRenderer, BRAND_TITLE);
-		int versionWidth = MenuFonts.width(this.textRenderer, versionText);
-		int rightWidth = MenuFonts.width(this.textRenderer, rightText);
-		int y = this.footerY + offsetY;
-
-		MenuFonts.drawBold(context, this.textRenderer, BRAND_TITLE, this.margin, y, BentoTheme.withAlpha(BentoTheme.TEXT_SECONDARY, alpha));
-		MenuFonts.draw(context, this.textRenderer, versionText, this.margin + brandWidth, y, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
-
-		if (this.margin + brandWidth + versionWidth + 16 < this.width - this.margin - rightWidth) {
-			MenuFonts.draw(context, this.textRenderer, rightText, this.width - this.margin - rightWidth, y, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
-		}
-	}
-
-	private void toggleFullscreen() {
-		if (this.client == null || this.client.getWindow() == null) {
-			return;
-		}
-		this.client.getWindow().toggleFullscreen();
-		if (this.client.options != null) {
-			this.client.options.getFullscreen().setValue(this.client.getWindow().isFullscreen());
-		}
-	}
-
-	private void openModMenuScreen() {
-		try {
-			Class<?> modsScreenClass = Class.forName("com.terraformersmc.modmenu.gui.ModsScreen");
-			Constructor<?> constructor = modsScreenClass.getConstructor(Screen.class);
-			Screen modsScreen = (Screen) constructor.newInstance(this);
-			this.client.setScreen(modsScreen);
-		} catch (ReflectiveOperationException e) {
-			LoserMenuClient.LOGGER.warn("Failed to open ModMenu screen.", e);
-		}
+		MenuChrome.renderFooter(context, this.textRenderer, this.width, this.height, alpha, offsetY);
 	}
 }
