@@ -63,16 +63,8 @@ public final class GlassBackdrop {
 		BentoTheme.drawPanoramaScrim(context, width, height);
 	}
 
-	public static void drawTopStrip(DrawContext context, int width, int height) {
-		BentoTheme.drawTopStrip(context, width, height);
-	}
-
 	public static void drawTopStrip(DrawContext context, int width, int height, float alpha) {
 		BentoTheme.drawTopStrip(context, width, height, alpha);
-	}
-
-	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
-		BentoTheme.drawFooterEdgeGradient(context, width, height);
 	}
 
 	public static void drawFooterEdgeGradient(DrawContext context, int width, int height, float alpha) {
@@ -88,38 +80,10 @@ public final class GlassBackdrop {
 		int radius,
 		int bgColor,
 		int borderColor,
-		int specularColor,
-		boolean focused
-	) {
-		BentoTheme.drawGlassPanel(context, x, y, width, height, radius, bgColor, borderColor, specularColor, focused);
-	}
-
-	public static void drawFrostedPanel(
-		DrawContext context,
-		int x,
-		int y,
-		int width,
-		int height,
-		int radius,
-		int bgColor,
-		int borderColor,
-		int specularColor,
 		boolean focused,
 		float alpha
 	) {
-		BentoTheme.drawGlassPanel(context, x, y, width, height, radius, bgColor, borderColor, specularColor, focused, alpha);
-	}
-
-	public static void drawFrostedPill(
-		DrawContext context,
-		int x,
-		int y,
-		int width,
-		int height,
-		int bgColor,
-		int borderColor
-	) {
-		BentoTheme.drawFrostedPill(context, x, y, width, height, bgColor, borderColor);
+		BentoTheme.drawGlassPanel(context, x, y, width, height, radius, bgColor, borderColor, focused, alpha);
 	}
 
 	public static void fillRoundedRect(DrawContext context, int x, int y, int width, int height, int radius, int color) {

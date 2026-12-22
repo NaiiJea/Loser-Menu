@@ -52,10 +52,6 @@ public final class MenuFonts {
 		return textRenderer.getWidth(sansBold(text));
 	}
 
-	public static int boldWidth(TextRenderer textRenderer, Text text) {
-		return textRenderer.getWidth(sansBold(text));
-	}
-
 	public static String trimToWidth(TextRenderer textRenderer, String text, int maxWidth) {
 		if (maxWidth <= 0 || text.isEmpty()) {
 			return "";
@@ -96,14 +92,5 @@ public final class MenuFonts {
 			return;
 		}
 		context.drawText(textRenderer, sansBold(text), x, y, color, false);
-	}
-
-	public static void drawCentered(DrawContext context, TextRenderer textRenderer, Text text, int centerX, int y, int color) {
-		if (((color >>> 24) & 0xFF) < 4) {
-			return;
-		}
-		Text styled = sans(text);
-		int textWidth = textRenderer.getWidth(styled);
-		context.drawText(textRenderer, styled, centerX - textWidth / 2, y, color, false);
 	}
 }

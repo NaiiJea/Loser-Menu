@@ -48,10 +48,6 @@ public class PlayerPreviewWidget extends ClickableWidget {
 	private boolean renderFailed;
 	private float revealAlpha = 1.0f;
 
-	public PlayerPreviewWidget(int x, int y, int width, int height, MinecraftClient client) {
-		this(x, y, width, height, client, new LobbySceneController.PlayerPreviewState());
-	}
-
 	public PlayerPreviewWidget(
 		int x,
 		int y,
@@ -199,7 +195,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			shadowHeight + 2,
 			(shadowHeight + 2) * 0.5f,
 			10.0f,
-			BentoTheme.withAlpha(0x22000000, shadowAlpha)
+			BentoTheme.withAlpha(BentoTheme.STAGE_SHADOW_OUTER, shadowAlpha)
 		);
 		SdfRenderer.drawSoftShadow(
 			context,
@@ -209,7 +205,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			shadowHeight,
 			shadowHeight * 0.5f,
 			4.5f,
-			BentoTheme.withAlpha(0x3E000000, shadowAlpha)
+			BentoTheme.withAlpha(BentoTheme.STAGE_SHADOW_INNER, shadowAlpha)
 		);
 
 		boolean showModel = this.previewState.isWalkInStarted() && this.revealAlpha > 0.08f;

@@ -28,7 +28,9 @@ public final class MenuIcons {
 		VIDEO,
 		SOUND,
 		FULLSCREEN,
-		CLOSE
+		CLOSE,
+		BRAND_MARK,
+		PLAY_TRIANGLE
 	}
 
 	private static final int ICON_TEX_SIZE = 48;
@@ -124,6 +126,8 @@ public final class MenuIcons {
 			case SOUND -> sdfSoundSpeaker(x, y);
 			case FULLSCREEN -> sdfFullscreen(x, y);
 			case CLOSE -> sdfClose(x, y);
+			case BRAND_MARK -> sdfBrandMark(x, y);
+			case PLAY_TRIANGLE -> sdfPlayTriangle(x, y);
 		};
 	}
 
@@ -277,6 +281,44 @@ public final class MenuIcons {
 		float d1 = sdSegment(x, y, -extent, -extent, extent, extent);
 		float d2 = sdSegment(x, y, -extent, extent, extent, -extent);
 		return Math.min(d1, d2) - stroke;
+	}
+
+	/**
+	 * Crisp geometric slanted L/chevron monogram representing the LOSER brand mark.
+	 */
+	private static float sdfBrandMark(float x, float y) {
+		float stroke = 2.65f;
+		// Primary slanted L-stem descending down-left and sweeping right
+		float dStem = sdSegment(x, y, -4.5f, -13.5f, -12.5f, 10.5f);
+		float dBase = sdSegment(x, y, -12.5f, 10.5f, 7.5f, 10.5f);
+		// Upper parallel chevron accent echoing motion/speed
+		float dAccentTop = sdSegment(x, y, 13.5f, -13.5f, 1.5f, -2.0f);
+		float dAccentBot = sdSegment(x, y, 1.5f, -2.0f, 11.5f, 10.5f);
+		return Math.min(Math.min(dStem, dBase), Math.min(dAccentTop, dAccentBot)) - stroke;
+	}
+
+	/**
+	 * Visually centered filled right-pointing play triangle with softly rounded corners.
+	 */
+	private static float sdfPlayTriangle(float x, float y) {
+		// Slightly shifted right so the triangle feels optically balanced
+		float ax = -10.5f, ay = -14.0f;
+		float bx = -10.5f, by = 14.0f;
+		float cx = 13.5f, cy = 0.0f;
+		return sdTriangle(x, y, ax, ay, bx, by, cx, cy) - 2.0f;
+	}
+
+	private static float sdTriangle(float px, float py, float ax, float ay, float bx, float by, float cx, float cy) {
+		float dAB = sdSegment(px, py, ax, ay, bx, by);
+		float dBC = sdSegment(px, py, bx, by, cx, cy);
+		float dCA = sdSegment(px, py, cx, cy, ax, ay);
+		float dist = Math.min(dAB, Math.min(dBC, dCA));
+
+		float s1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+		float s2 = (cx - bx) * (py - by) - (cy - by) * (px - bx);
+		float s3 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
+		boolean inside = (s1 >= 0.0f && s2 >= 0.0f && s3 >= 0.0f) || (s1 <= 0.0f && s2 <= 0.0f && s3 <= 0.0f);
+		return inside ? -dist : dist;
 	}
 
 	private static float sdSegment(float px, float py, float ax, float ay, float bx, float by) {

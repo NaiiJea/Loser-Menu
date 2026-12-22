@@ -21,7 +21,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Polyfrost PolyPlus / OneClient-inspired main menu replacing the vanilla TitleScreen.
+ * Custom monochrome obsidian/glass main menu replacing the vanilla TitleScreen,
+ * aligned with Loser-Launcher's visual design.
  */
 public class LoserTitleScreen extends Screen {
 	private enum PlayMode {
@@ -43,8 +44,6 @@ public class LoserTitleScreen extends Screen {
 
 	private record AnimatedWidget(GlassButtonWidget widget, int baseY, RevealGroup group) {
 	}
-
-	private static final String BRAND_TITLE = "LOSER";
 
 	private static final float FULL_LAUNCH_DURATION_SEC = 1.40f;
 	private static final float RETURN_FADE_DURATION_SEC = 0.20f;
@@ -131,7 +130,7 @@ public class LoserTitleScreen extends Screen {
 	private long lastRevealNanos;
 
 	public LoserTitleScreen() {
-		super(Text.literal(BRAND_TITLE));
+		super(Text.literal(MenuChrome.BRAND_TITLE));
 	}
 
 	@Override
@@ -252,8 +251,9 @@ public class LoserTitleScreen extends Screen {
 			CTA_HEIGHT,
 			this.getPrimaryCtaText(),
 			GlassButtonWidget.Variant.PRIMARY,
+			GlassButtonWidget.Icon.PLAY,
 			false,
-			"→",
+			null,
 			this::launchSelectedMode
 		);
 		this.addAnimatedButton(this.playButton, RevealGroup.PLAY_CARD);
@@ -687,7 +687,6 @@ public class LoserTitleScreen extends Screen {
 			PANEL_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
-			BentoTheme.SPECULAR_TOP,
 			false,
 			alpha
 		);
@@ -773,7 +772,6 @@ public class LoserTitleScreen extends Screen {
 			CLUSTER_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
-			BentoTheme.SPECULAR_TOP,
 			false,
 			alpha
 		);
@@ -788,7 +786,7 @@ public class LoserTitleScreen extends Screen {
 		int dotSize = 6;
 		int dotX = avatarX + AVATAR_SIZE - dotSize + 1;
 		int dotY = avatarY + AVATAR_SIZE - dotSize + 1;
-		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, BentoTheme.withAlpha(0xCC0A0B0F, alpha));
+		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, BentoTheme.withAlpha(BentoTheme.AVATAR_DOT_HALO, alpha));
 		BentoTheme.drawStatusDot(context, dotX, dotY, dotSize, BentoTheme.withAlpha(online ? BentoTheme.STATUS_ONLINE : BentoTheme.STATUS_OFFLINE, alpha));
 
 		int textX = avatarX + AVATAR_SIZE + 10;
@@ -817,7 +815,7 @@ public class LoserTitleScreen extends Screen {
 				if (textures != null) {
 					PlayerSkinDrawer.draw(context, textures, x, y, AVATAR_SIZE);
 					if (alpha < 0.99f) {
-						GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.withAlpha(0xFF0A0B0F, 1.0f - alpha));
+						GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.withAlpha(BentoTheme.AVATAR_FADE_MASK, 1.0f - alpha));
 					}
 					drawn = true;
 				}

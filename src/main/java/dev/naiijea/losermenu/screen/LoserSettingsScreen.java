@@ -89,13 +89,19 @@ public class LoserSettingsScreen extends Screen {
 		int gridHeight = OPTION_HEIGHT * 3 + OPTION_GAP * 2;
 		int footerRowHeight = BentoTheme.BACK_BUTTON_HEIGHT;
 
+		int desiredCardHeight = CARD_PADDING + headerHeight + 16 + gridHeight + 16 + footerRowHeight + CARD_PADDING;
+		int maxAvailableHeight = Math.max(180, this.footerY - 12 - TOP_BAR_HEIGHT - 16);
 		this.cardWidth = Math.min(BentoTheme.SETTINGS_SCREEN_CARD_WIDTH, Math.max(280, this.width - this.margin * 2));
-		this.cardHeight = CARD_PADDING + headerHeight + 16 + gridHeight + 16 + footerRowHeight + CARD_PADDING;
+		this.cardHeight = Math.min(desiredCardHeight, maxAvailableHeight);
 		this.cardX = (this.width - this.cardWidth) / 2;
 		this.cardY = TOP_BAR_HEIGHT + Math.max(8, (this.footerY - 12 - TOP_BAR_HEIGHT - this.cardHeight) / 2);
 
+		int verticalOverhead = CARD_PADDING + headerHeight + 16 + 16 + footerRowHeight + CARD_PADDING;
+		int effectiveGridHeight = Math.max(96, this.cardHeight - verticalOverhead);
+		int effectiveOptionHeight = Math.min(OPTION_HEIGHT, Math.max(28, (effectiveGridHeight - OPTION_GAP * 2) / 3));
+		int effectiveGap = Math.min(OPTION_GAP, Math.max(4, (effectiveGridHeight - effectiveOptionHeight * 3) / 2));
+		int gridY = this.cardY + CARD_PADDING + headerHeight + Math.max(8, (effectiveGridHeight - (effectiveOptionHeight * 3 + effectiveGap * 2)) / 2 + 12);
 		int gridX = this.cardX + CARD_PADDING;
-		int gridY = this.cardY + CARD_PADDING + headerHeight + 16;
 		int colWidth = (this.cardWidth - CARD_PADDING * 2 - OPTION_GAP) / 2;
 		int rightColX = gridX + colWidth + OPTION_GAP;
 
@@ -103,6 +109,7 @@ public class LoserSettingsScreen extends Screen {
 			gridX,
 			gridY,
 			colWidth,
+			effectiveOptionHeight,
 			"Video",
 			"Display, graphics & shaders",
 			() -> this.client.setScreen(new VideoOptionsScreen(this, this.client, this.client.options))
@@ -111,30 +118,34 @@ public class LoserSettingsScreen extends Screen {
 			rightColX,
 			gridY,
 			colWidth,
+			effectiveOptionHeight,
 			"Audio",
 			"Music, volume & output device",
 			() -> this.client.setScreen(new SoundOptionsScreen(this, this.client.options))
 		);
 		this.createOptionCard(
 			gridX,
-			gridY + OPTION_HEIGHT + OPTION_GAP,
+			gridY + effectiveOptionHeight + effectiveGap,
 			colWidth,
+			effectiveOptionHeight,
 			"Controls",
 			"Keybinds & mouse sensitivity",
 			() -> this.client.setScreen(new ControlsOptionsScreen(this, this.client.options))
 		);
 		this.createOptionCard(
 			rightColX,
-			gridY + OPTION_HEIGHT + OPTION_GAP,
+			gridY + effectiveOptionHeight + effectiveGap,
 			colWidth,
+			effectiveOptionHeight,
 			"Language",
 			"Interface locale & font",
 			() -> this.client.setScreen(new LanguageOptionsScreen(this, this.client.options, this.client.getLanguageManager()))
 		);
 		this.createOptionCard(
 			gridX,
-			gridY + (OPTION_HEIGHT + OPTION_GAP) * 2,
+			gridY + (effectiveOptionHeight + effectiveGap) * 2,
 			colWidth,
+			effectiveOptionHeight,
 			"Resource Packs",
 			"Textures, audio & pack order",
 			() -> this.client.setScreen(new PackScreen(
@@ -149,14 +160,15 @@ public class LoserSettingsScreen extends Screen {
 		);
 		this.createOptionCard(
 			rightColX,
-			gridY + (OPTION_HEIGHT + OPTION_GAP) * 2,
+			gridY + (effectiveOptionHeight + effectiveGap) * 2,
 			colWidth,
+			effectiveOptionHeight,
 			"Accessibility",
 			"Text, contrast & narration",
 			() -> this.client.setScreen(new AccessibilityOptionsScreen(this, this.client.options))
 		);
 
-		int bottomY = gridY + gridHeight + 16;
+		int bottomY = this.cardY + this.cardHeight - CARD_PADDING - footerRowHeight;
 		this.addTrackedButton(new GlassButtonWidget(
 			gridX,
 			bottomY,
@@ -186,12 +198,12 @@ public class LoserSettingsScreen extends Screen {
 		this.applyFadeToWidgets();
 	}
 
-	private GlassButtonWidget createOptionCard(int x, int y, int width, String title, String subtitle, Runnable action) {
+	private GlassButtonWidget createOptionCard(int x, int y, int width, int height, String title, String subtitle, Runnable action) {
 		GlassButtonWidget button = new GlassButtonWidget(
 			x,
 			y,
 			width,
-			OPTION_HEIGHT,
+			height,
 			Text.literal(title),
 			GlassButtonWidget.Variant.CARD_OPTION,
 			false,
@@ -311,7 +323,6 @@ public class LoserSettingsScreen extends Screen {
 			PANEL_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
-			BentoTheme.SPECULAR_TOP,
 			false,
 			alpha
 		);

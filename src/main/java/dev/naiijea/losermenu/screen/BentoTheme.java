@@ -3,24 +3,22 @@ package dev.naiijea.losermenu.screen;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * Polyfrost PolyPlus / OneClient-inspired frosted-glass design tokens blended with
- * Loser-Launcher's monochrome Monolith palette.
+ * Shared monochrome obsidian/glass design tokens and layout metrics matching
+ * Loser-Launcher's visual language across all custom menu screens.
  */
 public final class BentoTheme {
-	// Bright atmospheric fallback backdrop gradient (when panorama/world renderer is unavailable)
+	// Atmospheric fallback backdrop gradient (when panorama/world renderer is unavailable)
 	public static final int FALLBACK_TOP = 0xFF1A2538;
 	public static final int FALLBACK_MID = 0xFF24344D;
 	public static final int FALLBACK_BOTTOM = 0xFF111826;
 
-	// Atmospheric ultra-light contrast fades (neutral obsidian)
-	public static final int SCRIM_TINT = 0x0007080A;
+	// Atmospheric contrast fades (neutral obsidian)
 	public static final int FALLBACK_BLUR_WASH = 0x1608090C;
-	public static final int TOP_FADE_START = 0x3807080A;
-	public static final int SCRIM_TOP = 0x3807080A;
+	public static final int TOP_FADE_START = 0x4806080B;
 	public static final int SCRIM_BOTTOM = 0x5007080A;
 	public static final int SCRIM_CLEAR = 0x0007080A;
 
-	// Transparent floating top bar & soft bottom edge gradient
+	// Soft bottom edge gradient
 	public static final int FOOTER_EDGE_GRADIENT = 0x5807080A;
 
 	// Monochrome/frosted startup launch veil
@@ -28,69 +26,71 @@ public final class BentoTheme {
 	public static final int LAUNCH_VEIL_FROST_TOP = 0x18FFFFFF;
 	public static final int LAUNCH_VEIL_FROST_BOTTOM = 0x00FFFFFF;
 
-	// Soft translucent obsidian frosted-glass surfaces
-	public static final int GLASS_PANEL_BG = 0x6A0A0B0F;
-	public static final int GLASS_PILL_BG = 0x560A0B0F;
-	public static final int PREVIEW_ICON_BG = 0x18FFFFFF;
-	public static final int SUBTLE_PILL_BG = 0x00FFFFFF;
-	public static final int SUBTLE_PILL_HOVER = 0x1FFFFFFF;
-	public static final int NAMEPLATE_BG = 0x7E090A0D;
-	public static final int GLASS_CONTROL_BG = 0x10FFFFFF;
-	public static final int GLASS_CONTROL_HOVER = 0x1EFFFFFF;
-	public static final int GLASS_SEGMENT_TRACK = 0x4206070A;
-	public static final int GLASS_SEGMENT_ACTIVE = 0x24FFFFFF;
-	public static final int GLASS_SHEEN_TOP = 0x09FFFFFF;
-	public static final int GLASS_SHEEN_PILL = 0x06FFFFFF;
+	// Deep translucent obsidian frosted-glass surfaces
+	public static final int GLASS_PANEL_BG = 0xAD090B0E;
+	public static final int PREVIEW_ICON_BG = 0x1AFFFFFF;
+	public static final int SUBTLE_PILL_HOVER = 0x1EFFFFFF;
+	public static final int NAMEPLATE_BG = 0xA8090B0E;
+	public static final int GLASS_CONTROL_BG = 0x14FFFFFF;
+	public static final int GLASS_CONTROL_HOVER = 0x24FFFFFF;
+	public static final int LIST_ROW_SELECTED_BG = 0x2AFFFFFF;
+	public static final int GLASS_SEGMENT_TRACK = 0x6606070A;
+	public static final int GLASS_SEGMENT_ACTIVE = 0x26FFFFFF;
+	public static final int SEGMENT_ACTIVE_HOVER = 0x34FFFFFF;
+	public static final int GLASS_SHEEN_TOP = 0x0AFFFFFF;
 	public static final int GLASS_SHEEN_BOTTOM = 0x00FFFFFF;
 
 	// Restrained hairline borders
-	public static final int BORDER_SUBTLE = 0x10FFFFFF;
-	public static final int BORDER_PANEL = 0x16FFFFFF;
-	public static final int BORDER_PILL = 0x14FFFFFF;
-	public static final int BORDER_SEGMENT = 0x14FFFFFF;
-	public static final int BORDER_HOVER = 0x24FFFFFF;
-	public static final int BORDER_FOCUS = 0x88F5F5F7;
-	public static final int SPECULAR_TOP = 0x0FFFFFFF;
-	public static final int SPECULAR_PILL = 0x08FFFFFF;
-	public static final int DIVIDER_SUBTLE = 0x16FFFFFF;
+	public static final int BORDER_SUBTLE = 0x16FFFFFF;
+	public static final int BORDER_PANEL = 0x22FFFFFF;
+	public static final int BORDER_PILL = 0x1EFFFFFF;
+	public static final int BORDER_HOVER = 0x34FFFFFF;
+	public static final int BORDER_FOCUS = 0x99F5F6F8;
+	public static final int DIVIDER_SUBTLE = 0x1CFFFFFF;
 
-	// Primary CTA (crisp monochrome white/silver matching Loser-Launcher)
-	public static final int CTA_BG_IDLE = 0xF2F4F5F7;
+	// Primary CTA (crisp monochrome white pill with dark text/icon matching Loser-Launcher)
+	public static final int CTA_BG_IDLE = 0xF5F5F6F8;
 	public static final int CTA_BG_HOVER = 0xFFFFFFFF;
+	public static final int CTA_BG_PRESS = 0xFFE2E5EA;
 	public static final int CTA_TEXT = 0xFF090A0D;
-	public static final int CTA_BORDER_IDLE = 0x2EFFFFFF;
+	public static final int CTA_BORDER_IDLE = 0x33FFFFFF;
 	public static final int CTA_BORDER_HOVER = 0x66FFFFFF;
-	public static final int CTA_SHEEN_TOP = 0x42FFFFFF;
+	public static final int CTA_SHEEN_TOP = 0x30FFFFFF;
 
-	// Navigation active indicator (monochrome)
-	public static final int NAV_INDICATOR = 0xDCF5F5F7;
+	// Navigation active indicator (crisp pure white underline)
+	public static final int NAV_INDICATOR = 0xFFF5F6F8;
 
 	// Quit / danger subtle hover accent
 	public static final int DANGER_BG_HOVER = 0x5C991B1B;
 	public static final int DANGER_BORDER_HOVER = 0x3EFCA5A5;
 	public static final int DANGER_ICON_HOVER = 0xFFFECACA;
 
-	// Status indicators
+	// Status & utility accents
 	public static final int STATUS_ONLINE = 0xE64ADE80;
 	public static final int STATUS_OFFLINE = 0xE6FBBF24;
+	public static final int SCROLLBAR_THUMB = 0x42FFFFFF;
+	public static final int AVATAR_DOT_HALO = 0xD9090B0E;
+	public static final int AVATAR_FADE_MASK = 0xFF090B0E;
 
 	// Typography
 	public static final int TEXT_PRIMARY = 0xFFF5F6F8;
 	public static final int TEXT_HOVER = 0xFFFFFFFF;
-	public static final int TEXT_SECONDARY = 0xFFC2C6CE;
-	public static final int TEXT_MUTED = 0xFF8E94A0;
+	public static final int TEXT_SECONDARY = 0xFFB8BDC7;
+	public static final int TEXT_MUTED = 0xFF878D99;
 
 	// Fixed shared layout dimensions (no dynamic resizing on hover/tab switch)
 	public static final int TOP_BAR_HEIGHT = 40;
+	public static final int BRAND_MARK_SIZE = 13;
+	public static final int BRAND_MARK_GAP = 7;
 	public static final int UTILITY_BUTTON_SIZE = 24;
 	public static final int NAV_TAB_HEIGHT = 24;
-	public static final int NAV_TAB_WIDTH = 66;
+	public static final int NAV_TAB_WIDTH = 72;
 	public static final int NAV_GAP = 8;
 
 	public static final int PANEL_RADIUS = 14;
 	public static final int CLUSTER_RADIUS = 12;
 	public static final int CARD_OPTION_RADIUS = 10;
-	public static final int CONTROL_RADIUS = 8;
+	public static final int CONTROL_RADIUS = 6;
 
 	public static final int PLAY_CARD_WIDTH = 244;
 	public static final int ALL_ITEMS_BUTTON_WIDTH = 94;
@@ -114,26 +114,8 @@ public final class BentoTheme {
 	public static final int SWITCH_TRACK_WIDTH = 220;
 
 	// Stage shadow
-	public static final int STAGE_SHADOW_OUTER = 0x1A000000;
-	public static final int STAGE_SHADOW_INNER = 0x2E000000;
-
-	private static final int[] SHADOW_COLORS = {
-		0x18000000,
-		0x10000000,
-		0x09000000,
-		0x04000000
-	};
-
-	private static final int[] PILL_SHADOW_COLORS = {
-		0x0E000000,
-		0x07000000
-	};
-
-	private static final int[] GLOW_ALPHAS = {
-		0x1E,
-		0x12,
-		0x08
-	};
+	public static final int STAGE_SHADOW_OUTER = 0x22000000;
+	public static final int STAGE_SHADOW_INNER = 0x3E000000;
 
 	private BentoTheme() {
 	}
@@ -145,7 +127,6 @@ public final class BentoTheme {
 	}
 
 	public static void drawPanoramaScrim(DrawContext context, int width, int height) {
-		// Gentle bottom fade so bottom cards and footer stay crisp without darkening the live scene or sky
 		int bottomHeight = Math.max(1, (height * 22) / 100);
 		context.fillGradient(0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
 	}
@@ -156,20 +137,12 @@ public final class BentoTheme {
 		return (a << 24) | (color & 0x00FFFFFF);
 	}
 
-	public static void drawTopStrip(DrawContext context, int width, int height) {
-		drawTopStrip(context, width, height, 1.0f);
-	}
-
 	public static void drawTopStrip(DrawContext context, int width, int height, float alpha) {
 		if (width <= 0 || height <= 0 || alpha <= 0.01f) {
 			return;
 		}
 		int fadeHeight = Math.max(height + 24, 60);
 		context.fillGradient(0, 0, width, fadeHeight, withAlpha(TOP_FADE_START, alpha), SCRIM_CLEAR);
-	}
-
-	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
-		drawFooterEdgeGradient(context, width, height, 1.0f);
 	}
 
 	public static void drawFooterEdgeGradient(DrawContext context, int width, int height, float alpha) {
@@ -208,22 +181,6 @@ public final class BentoTheme {
 		int radius,
 		int bgColor,
 		int borderColor,
-		int specularColor,
-		boolean focused
-	) {
-		drawGlassPanel(context, x, y, width, height, radius, bgColor, borderColor, specularColor, focused, 1.0f);
-	}
-
-	public static void drawGlassPanel(
-		DrawContext context,
-		int x,
-		int y,
-		int width,
-		int height,
-		int radius,
-		int bgColor,
-		int borderColor,
-		int specularColor,
 		boolean focused,
 		float alpha
 	) {
@@ -235,7 +192,6 @@ public final class BentoTheme {
 		drawSoftShadow(context, x, y, width, height, clampedRadius, alpha);
 		fillRoundedRect(context, x, y, width, height, clampedRadius, withAlpha(bgColor, alpha));
 
-		// Subtle frosted sheen clipped smoothly to the panel's rounded corners
 		SdfRenderer.fillRoundedRectGradient(
 			context,
 			x,
@@ -261,37 +217,6 @@ public final class BentoTheme {
 				withAlpha(BORDER_FOCUS, alpha)
 			);
 		}
-	}
-
-	public static void drawFrostedPill(
-		DrawContext context,
-		int x,
-		int y,
-		int width,
-		int height,
-		int bgColor,
-		int borderColor
-	) {
-		int radius = clampRadius(width, height, height / 2);
-
-		SdfRenderer.drawSoftShadow(context, x, y + 1, width, height, radius, 4.0f, 0x22000000);
-
-		fillRoundedRect(context, x, y, width, height, radius, bgColor);
-
-		if (height > 6) {
-			SdfRenderer.fillRoundedRectGradient(
-				context,
-				x,
-				y,
-				width,
-				height,
-				radius,
-				GLASS_SHEEN_PILL,
-				GLASS_SHEEN_BOTTOM
-			);
-		}
-
-		drawRoundedBorder(context, x, y, width, height, radius, borderColor);
 	}
 
 	public static void drawStatusDot(DrawContext context, int x, int y, int size, int color) {
@@ -336,10 +261,6 @@ public final class BentoTheme {
 			return;
 		}
 		SdfRenderer.drawSoftShadow(context, x, y, width, height, radius, 6.0f, (alpha << 24) | 0x00FFFFFF);
-	}
-
-	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius) {
-		drawSoftShadow(context, x, y, width, height, radius, 1.0f);
 	}
 
 	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius, float alpha) {

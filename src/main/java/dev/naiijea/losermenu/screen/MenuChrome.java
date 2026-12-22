@@ -52,7 +52,7 @@ public final class MenuChrome {
 		boolean hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
 		int margin = margin(screenWidth);
 
-		int brandWidth = MenuFonts.boldWidth(textRenderer, BRAND_TITLE);
+		int brandWidth = BentoTheme.BRAND_MARK_SIZE + BentoTheme.BRAND_MARK_GAP + MenuFonts.boldWidth(textRenderer, BRAND_TITLE);
 		int brandRight = margin + brandWidth;
 
 		int quitX = screenWidth - margin - BentoTheme.UTILITY_BUTTON_SIZE;
@@ -148,8 +148,15 @@ public final class MenuChrome {
 			return;
 		}
 		GlassBackdrop.drawTopStrip(context, screenWidth, BentoTheme.TOP_BAR_HEIGHT, alpha);
+		int m = margin(screenWidth);
+		int iconColor = BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha);
+		int markCenterX = m + BentoTheme.BRAND_MARK_SIZE / 2;
+		int markCenterY = BentoTheme.TOP_BAR_HEIGHT / 2 + offsetY;
+		MenuIcons.draw(context, MenuIcons.IconType.BRAND_MARK, markCenterX, markCenterY, BentoTheme.BRAND_MARK_SIZE, iconColor);
+
+		int textX = m + BentoTheme.BRAND_MARK_SIZE + BentoTheme.BRAND_MARK_GAP;
 		int textY = (BentoTheme.TOP_BAR_HEIGHT - textRenderer.fontHeight) / 2 + 1 + offsetY;
-		MenuFonts.drawBold(context, textRenderer, BRAND_TITLE, margin(screenWidth), textY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
+		MenuFonts.drawBold(context, textRenderer, BRAND_TITLE, textX, textY, iconColor);
 	}
 
 	public static void renderFooter(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight, float alpha, int offsetY) {

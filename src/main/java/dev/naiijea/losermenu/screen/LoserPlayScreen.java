@@ -237,8 +237,9 @@ public class LoserPlayScreen extends Screen {
 				ACTION_HEIGHT,
 				Text.literal("Play"),
 				GlassButtonWidget.Variant.PRIMARY,
+				GlassButtonWidget.Icon.PLAY,
 				false,
-				"→",
+				null,
 				this::launchSelectedWorld
 			);
 			this.primaryActionButton.active = this.hasValidSelectedWorld();
@@ -284,8 +285,9 @@ public class LoserPlayScreen extends Screen {
 				ACTION_HEIGHT,
 				Text.literal("Join"),
 				GlassButtonWidget.Variant.PRIMARY,
+				GlassButtonWidget.Icon.PLAY,
 				false,
-				"→",
+				null,
 				this::joinSelectedServer
 			);
 			this.primaryActionButton.active = this.hasValidSelectedServer();
@@ -658,7 +660,6 @@ public class LoserPlayScreen extends Screen {
 			PANEL_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
-			BentoTheme.SPECULAR_TOP,
 			false,
 			alpha
 		);
@@ -726,7 +727,7 @@ public class LoserPlayScreen extends Screen {
 				}
 
 				int bg = selected
-					? 0x28FFFFFF
+					? BentoTheme.LIST_ROW_SELECTED_BG
 					: (hovered ? BentoTheme.GLASS_CONTROL_HOVER : BentoTheme.GLASS_CONTROL_BG);
 				int border = selected
 					? BentoTheme.BORDER_HOVER
@@ -762,7 +763,7 @@ public class LoserPlayScreen extends Screen {
 				int thumbH = Math.max(20, Math.round(trackH * visibleRatio));
 				int thumbY = trackTop + Math.round((this.scrollOffset / maxScroll) * (trackH - thumbH));
 				int thumbX = this.listX + this.listWidth - 6;
-				GlassBackdrop.fillRoundedRect(context, thumbX, thumbY, 3, thumbH, 2, BentoTheme.withAlpha(0x40FFFFFF, alpha));
+				GlassBackdrop.fillRoundedRect(context, thumbX, thumbY, 3, thumbH, 2, BentoTheme.withAlpha(BentoTheme.SCROLLBAR_THUMB, alpha));
 			}
 		}
 	}

@@ -1,6 +1,5 @@
 package dev.naiijea.losermenu.mixin;
 
-import dev.naiijea.losermenu.LoserMenuClient;
 import dev.naiijea.losermenu.screen.LoserTitleScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -24,16 +23,9 @@ public abstract class MinecraftClientMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen loserMenu$replaceTitleScreen(@Nullable Screen screen) {
 		if (screen instanceof TitleScreen && !(screen instanceof LoserTitleScreen)) {
-			LoserMenuClient.LOGGER.info(
-				"[LoserMenu] Intercepted TitleScreen ({}) in MinecraftClient#setScreen -> redirecting to LoserTitleScreen",
-				screen.getClass().getName()
-			);
 			return new LoserTitleScreen();
 		}
 		if (screen == null && this.world == null && !this.disconnecting) {
-			LoserMenuClient.LOGGER.info(
-				"[LoserMenu] Intercepted null screen (world == null) in MinecraftClient#setScreen -> redirecting to LoserTitleScreen"
-			);
 			return new LoserTitleScreen();
 		}
 		return screen;
