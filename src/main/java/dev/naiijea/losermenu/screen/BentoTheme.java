@@ -3,8 +3,8 @@ package dev.naiijea.losermenu.screen;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * Polyfrost PolyPlus / OneClient-inspired translucent frosted-glass design tokens
- * and 2D {@link DrawContext} helpers for {@link LoserTitleScreen}.
+ * Polyfrost PolyPlus / OneClient-inspired frosted-glass design tokens blended with
+ * Loser-Launcher's monochrome Monolith palette.
  */
 public final class BentoTheme {
 	// Fallback backdrop gradient (when 3D panorama renderer is unavailable)
@@ -13,59 +13,84 @@ public final class BentoTheme {
 	public static final int FALLBACK_BOTTOM = 0xFF07090F;
 
 	// Atmospheric panorama scrim
-	public static final int SCRIM_TINT = 0x26080B12;
-	public static final int SCRIM_TOP = 0x7A070A10;
-	public static final int SCRIM_BOTTOM = 0x9906080D;
+	public static final int SCRIM_TINT = 0x22080A10;
+	public static final int SCRIM_TOP = 0x6207090F;
+	public static final int SCRIM_BOTTOM = 0x8F06080D;
 	public static final int SCRIM_CLEAR = 0x00070A10;
 
+	// Full-width borderless top strip
+	public static final int TOP_BAR_BG = 0x72080A0F;
+	public static final int TOP_BAR_BG_BOTTOM = 0x54080A0F;
+	public static final int TOP_BAR_HAIRLINE = 0x16FFFFFF;
+
 	// Translucent frosted-glass surfaces
-	public static final int GLASS_PANEL_BG = 0xAA0C1018;
-	public static final int GLASS_BAR_BG = 0xB80B0F17;
-	public static final int GLASS_PILL_BG = 0xA80C1018;
-	public static final int GLASS_CONTROL_BG = 0x66161C28;
-	public static final int GLASS_CONTROL_HOVER = 0x9920293A;
-	public static final int GLASS_SEGMENT_TRACK = 0x66090C12;
-	public static final int GLASS_SEGMENT_ACTIVE = 0xCC1E283A;
-	public static final int GLASS_SHEEN_TOP = 0x16FFFFFF;
+	public static final int GLASS_PANEL_BG = 0x820B0D13;
+	public static final int GLASS_PILL_BG = 0x5A0A0D12;
+	public static final int GLASS_CONTROL_BG = 0x12FFFFFF;
+	public static final int GLASS_CONTROL_HOVER = 0x20FFFFFF;
+	public static final int GLASS_SEGMENT_TRACK = 0x4807090D;
+	public static final int GLASS_SEGMENT_ACTIVE = 0x24FFFFFF;
+	public static final int GLASS_SHEEN_TOP = 0x0CFFFFFF;
+	public static final int GLASS_SHEEN_PILL = 0x07FFFFFF;
 	public static final int GLASS_SHEEN_BOTTOM = 0x00FFFFFF;
 
-	// Borders & highlights
-	public static final int BORDER_SUBTLE = 0x22FFFFFF;
-	public static final int BORDER_HOVER = 0x44FFFFFF;
-	public static final int BORDER_ACTIVE = 0x55FFFFFF;
-	public static final int BORDER_FOCUS = 0xB87DD3FC;
-	public static final int SPECULAR_TOP = 0x1EFFFFFF;
-	public static final int DIVIDER_SUBTLE = 0x1FFFFFFF;
+	// Restrained hairline borders & specular highlights
+	public static final int BORDER_SUBTLE = 0x12FFFFFF;
+	public static final int BORDER_PANEL = 0x14FFFFFF;
+	public static final int BORDER_PILL = 0x10FFFFFF;
+	public static final int BORDER_SEGMENT = 0x1CFFFFFF;
+	public static final int BORDER_HOVER = 0x28FFFFFF;
+	public static final int BORDER_FOCUS = 0x88F5F5F7;
+	public static final int SPECULAR_TOP = 0x12FFFFFF;
+	public static final int SPECULAR_PILL = 0x0AFFFFFF;
+	public static final int DIVIDER_SUBTLE = 0x18FFFFFF;
 
-	// Primary CTA accent (cool blue)
-	public static final int ACCENT_PRIMARY_IDLE = 0xE62F7CF6;
-	public static final int ACCENT_PRIMARY_HOVER = 0xFF478DFB;
-	public static final int ACCENT_PRIMARY_BORDER = 0x6693C5FD;
-	public static final int ACCENT_PRIMARY_TOP = 0x38FFFFFF;
+	// Primary CTA (crisp monochrome white/silver matching Loser-Launcher)
+	public static final int CTA_BG_IDLE = 0xEBF1F3F6;
+	public static final int CTA_BG_HOVER = 0xFFFFFFFF;
+	public static final int CTA_TEXT = 0xFF0A0C10;
+	public static final int CTA_BORDER_IDLE = 0x2EFFFFFF;
+	public static final int CTA_BORDER_HOVER = 0x66FFFFFF;
+	public static final int CTA_SHEEN_TOP = 0x42FFFFFF;
+
+	// Navigation active indicator (monochrome)
+	public static final int NAV_INDICATOR = 0xDCF5F5F7;
 
 	// Quit / danger subtle hover accent
-	public static final int DANGER_BG_HOVER = 0xAA7F1D1D;
-	public static final int DANGER_BORDER_HOVER = 0x66FCA5A5;
+	public static final int DANGER_BG_HOVER = 0x5C991B1B;
+	public static final int DANGER_BORDER_HOVER = 0x3EFCA5A5;
+	public static final int DANGER_ICON_HOVER = 0xFFFECACA;
 
 	// Status indicators
-	public static final int STATUS_ONLINE = 0xFF4ADE80;
-	public static final int STATUS_OFFLINE = 0xFFF59E0B;
+	public static final int STATUS_ONLINE = 0xE64ADE80;
+	public static final int STATUS_OFFLINE = 0xE6FBBF24;
 
 	// Typography
-	public static final int TEXT_PRIMARY = 0xFFF8FAFC;
+	public static final int TEXT_PRIMARY = 0xFFF5F6F8;
 	public static final int TEXT_HOVER = 0xFFFFFFFF;
-	public static final int TEXT_SECONDARY = 0xFFB8C0CC;
-	public static final int TEXT_MUTED = 0xFF8A94A6;
+	public static final int TEXT_SECONDARY = 0xFFC0C6D0;
+	public static final int TEXT_MUTED = 0xFF9098A6;
 
 	// Stage shadow
-	public static final int STAGE_SHADOW_OUTER = 0x22000000;
-	public static final int STAGE_SHADOW_INNER = 0x3A000000;
+	public static final int STAGE_SHADOW_OUTER = 0x1A000000;
+	public static final int STAGE_SHADOW_INNER = 0x2E000000;
 
 	private static final int[] SHADOW_COLORS = {
-		0x24000000,
 		0x18000000,
-		0x0F000000,
+		0x10000000,
+		0x09000000,
+		0x04000000
+	};
+
+	private static final int[] PILL_SHADOW_COLORS = {
+		0x0E000000,
 		0x07000000
+	};
+
+	private static final int[] GLOW_ALPHAS = {
+		0x1E,
+		0x12,
+		0x08
 	};
 
 	private BentoTheme() {
@@ -80,11 +105,19 @@ public final class BentoTheme {
 	public static void drawPanoramaScrim(DrawContext context, int width, int height) {
 		context.fill(0, 0, width, height, SCRIM_TINT);
 
-		int topHeight = Math.max(1, (height * 28) / 100);
+		int topHeight = Math.max(1, (height * 26) / 100);
 		context.fillGradient(0, 0, width, topHeight, SCRIM_TOP, SCRIM_CLEAR);
 
-		int bottomHeight = Math.max(1, (height * 36) / 100);
+		int bottomHeight = Math.max(1, (height * 38) / 100);
 		context.fillGradient(0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
+	}
+
+	public static void drawTopStrip(DrawContext context, int width, int height) {
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+		context.fillGradient(0, 0, width, height, TOP_BAR_BG, TOP_BAR_BG_BOTTOM);
+		context.fill(0, height - 1, width, height, TOP_BAR_HAIRLINE);
 	}
 
 	public static int lerpColor(int colorA, int colorB, float t) {
@@ -99,10 +132,10 @@ public final class BentoTheme {
 		int gB = (colorB >>> 8) & 0xFF;
 		int bB = colorB & 0xFF;
 
-		int a = Math.round(aA + (aB - aA) * clamped);
-		int r = Math.round(rA + (rB - rA) * clamped);
-		int g = Math.round(gA + (gB - gA) * clamped);
-		int b = Math.round(bB + (bB - bA) * clamped);
+		int a = Math.max(0, Math.min(255, Math.round(aA + (aB - aA) * clamped)));
+		int r = Math.max(0, Math.min(255, Math.round(rA + (rB - rA) * clamped)));
+		int g = Math.max(0, Math.min(255, Math.round(gA + (gB - gA) * clamped)));
+		int b = Math.max(0, Math.min(255, Math.round(bA + (bB - bA) * clamped)));
 		return (a << 24) | (r << 16) | (g << 8) | b;
 	}
 
@@ -137,7 +170,7 @@ public final class BentoTheme {
 			);
 		}
 
-		// Crisp 1px top inner specular highlight
+		// Delicate 1px top inner specular highlight
 		if (width > clampedRadius * 2 + 2) {
 			context.fill(x + clampedRadius, y + 1, x + width - clampedRadius, y + 2, specularColor);
 		}
@@ -149,9 +182,77 @@ public final class BentoTheme {
 		}
 	}
 
+	public static void drawFrostedPill(
+		DrawContext context,
+		int x,
+		int y,
+		int width,
+		int height,
+		int bgColor,
+		int borderColor
+	) {
+		int radius = clampRadius(width, height, height / 2);
+
+		for (int i = PILL_SHADOW_COLORS.length - 1; i >= 0; i--) {
+			int spread = i + 1;
+			fillRoundedRect(
+				context,
+				x - spread,
+				y + 1 - (spread / 2),
+				width + spread * 2,
+				height + spread,
+				radius + spread,
+				PILL_SHADOW_COLORS[i]
+			);
+		}
+
+		fillRoundedRect(context, x, y, width, height, radius, bgColor);
+
+		int sheenInset = Math.max(2, radius / 2);
+		if (width > sheenInset * 2 && height > 6) {
+			context.fillGradient(
+				x + sheenInset,
+				y + 1,
+				x + width - sheenInset,
+				y + height / 2,
+				GLASS_SHEEN_PILL,
+				GLASS_SHEEN_BOTTOM
+			);
+		}
+
+		if (width > radius * 2 + 2) {
+			context.fill(x + radius, y + 1, x + width - radius, y + 2, SPECULAR_PILL);
+		}
+
+		drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+	}
+
 	public static void drawStatusDot(DrawContext context, int x, int y, int size, int color) {
 		int radius = Math.max(1, size / 2);
 		fillRoundedRect(context, x, y, size, size, radius, color);
+	}
+
+	public static void drawSoftGlow(DrawContext context, int x, int y, int width, int height, int radius, float intensity) {
+		if (intensity <= 0.01f) {
+			return;
+		}
+		float clamped = Math.max(0.0f, Math.min(1.0f, intensity));
+		for (int i = GLOW_ALPHAS.length - 1; i >= 0; i--) {
+			int spread = i + 1;
+			int alpha = Math.round(GLOW_ALPHAS[i] * clamped);
+			if (alpha <= 0) {
+				continue;
+			}
+			fillRoundedRect(
+				context,
+				x - spread,
+				y - spread,
+				width + spread * 2,
+				height + spread * 2,
+				radius + spread,
+				(alpha << 24) | 0xFFFFFF
+			);
+		}
 	}
 
 	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius) {
@@ -197,6 +298,10 @@ public final class BentoTheme {
 		}
 	}
 
+	/**
+	 * Draws a uniform 1px rounded border without overlapping corner pixels so
+	 * translucent hairline strokes never double-blend at the corners.
+	 */
 	public static void drawRoundedBorder(DrawContext context, int x, int y, int width, int height, int radius, int color) {
 		if (width <= 1 || height <= 1) {
 			return;
@@ -205,21 +310,38 @@ public final class BentoTheme {
 		int right = x + width;
 		int bottom = y + height;
 
-		// Straight top and bottom edges
-		context.fill(x + r, y, right - r, y + 1, color);
-		context.fill(x + r, bottom - 1, right - r, bottom, color);
+		if (r == 0) {
+			context.fill(x, y, right, y + 1, color);
+			context.fill(x, bottom - 1, right, bottom, color);
+			if (height > 2) {
+				context.fill(x, y + 1, x + 1, bottom - 1, color);
+				context.fill(right - 1, y + 1, right, bottom - 1, color);
+			}
+			return;
+		}
 
-		// Straight left and right edges
-		context.fill(x, y + r, x + 1, bottom - r, color);
-		context.fill(right - 1, y + r, right, bottom - r, color);
+		// Straight top and bottom edges (strictly between corners)
+		if (right - r > x + r) {
+			context.fill(x + r, y, right - r, y + 1, color);
+			context.fill(x + r, bottom - 1, right - r, bottom, color);
+		}
 
-		// Corner arcs
-		int prevInset = r;
+		// Straight left and right edges (strictly between corners)
+		if (bottom - r > y + r) {
+			context.fill(x, y + r, x + 1, bottom - r, color);
+			context.fill(right - 1, y + r, right, bottom - r, color);
+		}
+
+		// Non-overlapping corner arc segments
 		for (int row = 0; row < r; row++) {
 			int inset = cornerInset(r, row);
-			int nextInset = (row + 1 < r) ? cornerInset(r, row + 1) : 0;
-			int spanEnd = Math.max(inset + 1, Math.min(prevInset, inset + Math.max(1, inset - nextInset)));
-			prevInset = inset;
+			int spanEnd;
+			if (row == 0) {
+				spanEnd = r;
+			} else {
+				int prevInset = cornerInset(r, row - 1);
+				spanEnd = (prevInset > inset) ? prevInset : inset + 1;
+			}
 
 			// Top-left & top-right
 			context.fill(x + inset, y + row, x + spanEnd, y + row + 1, color);

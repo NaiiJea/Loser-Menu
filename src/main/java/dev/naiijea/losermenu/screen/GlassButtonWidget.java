@@ -10,8 +10,8 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Interactive frosted-glass button supporting navigation tabs, segmented switchers,
- * primary accent CTAs, and compact danger actions.
+ * Interactive frosted-glass button supporting airy navigation tabs, segmented switchers,
+ * monochrome pill CTAs with hover glow/lift, and minimal icon-style quit actions.
  */
 public class GlassButtonWidget extends PressableWidget {
 	public enum Variant {
@@ -87,7 +87,7 @@ public class GlassButtonWidget extends PressableWidget {
 	}
 
 	private void drawNavTab(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
-		int radius = 5;
+		int radius = Math.min(6, height / 2);
 		int bgColor = BentoTheme.lerpColor(0x00161C28, BentoTheme.GLASS_CONTROL_HOVER, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
 			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
@@ -95,12 +95,9 @@ public class GlassButtonWidget extends PressableWidget {
 
 		if (this.isFocused()) {
 			BentoTheme.drawRoundedBorder(context, x - 1, y - 1, width + 2, height + 2, radius + 1, BentoTheme.BORDER_FOCUS);
-		} else if (this.hoverProgress > 0.05f) {
-			int border = BentoTheme.lerpColor(0x00FFFFFF, BentoTheme.BORDER_SUBTLE, this.hoverProgress);
-			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, border);
 		}
 
-		int textIdle = this.selected ? BentoTheme.TEXT_PRIMARY : BentoTheme.TEXT_SECONDARY;
+		int textIdle = this.selected ? BentoTheme.TEXT_PRIMARY : BentoTheme.TEXT_MUTED;
 		int textColor = BentoTheme.lerpColor(textIdle, BentoTheme.TEXT_HOVER, this.hoverProgress);
 		int textWidth = textRenderer.getWidth(this.getMessage());
 		int textX = x + (width - textWidth) / 2;
@@ -108,30 +105,27 @@ public class GlassButtonWidget extends PressableWidget {
 		context.drawText(textRenderer, this.getMessage(), textX, textY, textColor, false);
 
 		if (this.selected) {
-			int barWidth = Math.max(12, Math.min(width - 12, textWidth));
+			int barWidth = Math.max(10, Math.min(width - 14, textWidth - 2));
 			int barX = x + (width - barWidth) / 2;
 			int barY = y + height - 2;
-			context.fill(barX, barY, barX + barWidth, barY + 2, BentoTheme.ACCENT_PRIMARY_IDLE);
+			context.fill(barX, barY, barX + barWidth, barY + 1, BentoTheme.NAV_INDICATOR);
 		}
 	}
 
 	private void drawSegment(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
-		int radius = 5;
-		int idleBg = this.selected ? BentoTheme.GLASS_SEGMENT_ACTIVE : 0x00161C28;
-		int hoverBg = this.selected ? BentoTheme.GLASS_SEGMENT_ACTIVE : BentoTheme.GLASS_CONTROL_BG;
+		int radius = Math.min(6, height / 2);
+		int idleBg = this.selected ? BentoTheme.GLASS_SEGMENT_ACTIVE : 0x00FFFFFF;
+		int hoverBg = this.selected ? 0x2EFFFFFF : BentoTheme.GLASS_CONTROL_BG;
 		int bgColor = BentoTheme.lerpColor(idleBg, hoverBg, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
 			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
 		if (this.selected) {
-			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, BentoTheme.BORDER_ACTIVE);
+			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, BentoTheme.BORDER_SEGMENT);
 			if (width > radius * 2 + 2) {
 				context.fill(x + radius, y + 1, x + width - radius, y + 2, BentoTheme.SPECULAR_TOP);
 			}
-		} else if (this.hoverProgress > 0.05f) {
-			int border = BentoTheme.lerpColor(0x00FFFFFF, BentoTheme.BORDER_SUBTLE, this.hoverProgress);
-			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, border);
 		}
 
 		if (this.isFocused()) {
@@ -148,63 +142,72 @@ public class GlassButtonWidget extends PressableWidget {
 	}
 
 	private void drawPrimary(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
-		int radius = 6;
-		int bgColor = BentoTheme.lerpColor(BentoTheme.ACCENT_PRIMARY_IDLE, BentoTheme.ACCENT_PRIMARY_HOVER, this.hoverProgress);
-		int borderColor = BentoTheme.lerpColor(BentoTheme.ACCENT_PRIMARY_BORDER, 0x99BFDBFE, this.hoverProgress);
+		int radius = height / 2;
+		int liftY = this.hoverProgress > 0.45f ? -1 : 0;
+		int drawY = y + liftY;
 
-		BentoTheme.drawSoftShadow(context, x, y, width, height, radius);
-		BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		int bgColor = BentoTheme.lerpColor(BentoTheme.CTA_BG_IDLE, BentoTheme.CTA_BG_HOVER, this.hoverProgress);
+		int borderColor = BentoTheme.lerpColor(BentoTheme.CTA_BORDER_IDLE, BentoTheme.CTA_BORDER_HOVER, this.hoverProgress);
 
-		// Top sheen on CTA button
+		BentoTheme.drawSoftShadow(context, x, drawY + 1, width, height, radius);
+		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, this.hoverProgress);
+		BentoTheme.fillRoundedRect(context, x, drawY, width, height, radius, bgColor);
+
+		// Subtle glass sheen across upper half of the pill
 		int sheenHeight = Math.max(2, height / 2);
-		int sheenInset = Math.max(1, radius / 2);
+		int sheenInset = Math.max(4, radius / 2);
 		if (width > sheenInset * 2 && sheenHeight > 1) {
 			context.fillGradient(
 				x + sheenInset,
-				y + 1,
+				drawY + 1,
 				x + width - sheenInset,
-				y + 1 + sheenHeight,
-				BentoTheme.ACCENT_PRIMARY_TOP,
+				drawY + 1 + sheenHeight,
+				BentoTheme.CTA_SHEEN_TOP,
 				BentoTheme.GLASS_SHEEN_BOTTOM
 			);
 		}
 
-		BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+		BentoTheme.drawRoundedBorder(context, x, drawY, width, height, radius, borderColor);
 		if (this.isFocused()) {
-			BentoTheme.drawRoundedBorder(context, x - 2, y - 2, width + 4, height + 4, radius + 2, BentoTheme.BORDER_FOCUS);
+			BentoTheme.drawRoundedBorder(context, x - 2, drawY - 2, width + 4, height + 4, radius + 2, BentoTheme.BORDER_FOCUS);
 		}
 
-		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
+		int textY = drawY + (height - textRenderer.fontHeight) / 2 + 1;
 		if (this.trailingHint != null && !this.trailingHint.isEmpty()) {
-			int padX = 12;
-			context.drawText(textRenderer, this.getMessage(), x + padX, textY, BentoTheme.TEXT_HOVER, false);
+			int padX = 16;
+			context.drawText(textRenderer, this.getMessage(), x + padX, textY, BentoTheme.CTA_TEXT, false);
 
 			int hintWidth = textRenderer.getWidth(this.trailingHint);
-			int hintOffset = Math.round(this.hoverProgress * 2.0f);
-			int hintX = x + width - padX - hintWidth + hintOffset;
-			context.drawText(textRenderer, this.trailingHint, hintX, textY, BentoTheme.TEXT_HOVER, false);
+			int hintShift = Math.round(this.hoverProgress * 3.0f);
+			int hintX = x + width - padX - hintWidth + hintShift;
+			context.drawText(textRenderer, this.trailingHint, hintX, textY, BentoTheme.CTA_TEXT, false);
 		} else {
 			int textWidth = textRenderer.getWidth(this.getMessage());
-			context.drawText(textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.TEXT_HOVER, false);
+			context.drawText(textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.CTA_TEXT, false);
 		}
 	}
 
 	private void drawDangerCompact(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
-		int radius = 5;
-		int bgColor = BentoTheme.lerpColor(BentoTheme.GLASS_CONTROL_BG, BentoTheme.DANGER_BG_HOVER, this.hoverProgress);
-		int borderColor = BentoTheme.lerpColor(BentoTheme.BORDER_SUBTLE, BentoTheme.DANGER_BORDER_HOVER, this.hoverProgress);
+		int radius = Math.min(height / 2, 6);
+		int bgColor = BentoTheme.lerpColor(0x00000000, BentoTheme.DANGER_BG_HOVER, this.hoverProgress);
+		if ((bgColor >>> 24) > 0) {
+			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		}
 
-		BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
-		BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+		if (this.hoverProgress > 0.05f) {
+			int borderColor = BentoTheme.lerpColor(0x00FFFFFF, BentoTheme.DANGER_BORDER_HOVER, this.hoverProgress);
+			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+		}
+
 		if (this.isFocused()) {
 			BentoTheme.drawRoundedBorder(context, x - 1, y - 1, width + 2, height + 2, radius + 1, BentoTheme.BORDER_FOCUS);
 		}
 
-		int textColor = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, this.hoverProgress);
+		int iconColor = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.DANGER_ICON_HOVER, this.hoverProgress);
 		int textWidth = textRenderer.getWidth(this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
-		context.drawText(textRenderer, this.getMessage(), textX, textY, textColor, false);
+		context.drawText(textRenderer, this.getMessage(), textX, textY, iconColor, false);
 	}
 
 	@Override

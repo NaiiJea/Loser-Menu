@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.session.Session;
 import net.minecraft.text.Text;
 
@@ -22,20 +23,20 @@ public class LoserTitleScreen extends Screen {
 		MULTIPLAYER
 	}
 
-	private static final int TOP_BAR_HEIGHT = 32;
-	private static final int PLAY_CARD_HEIGHT = 96;
-	private static final int STATUS_PILL_HEIGHT = 26;
-	private static final int PANEL_RADIUS = 8;
-	private static final int CARD_PADDING = 10;
+	private static final int TOP_BAR_HEIGHT = 38;
+	private static final int PLAY_CARD_HEIGHT = 112;
+	private static final int STATUS_PILL_HEIGHT = 24;
+	private static final int PANEL_RADIUS = 10;
+	private static final int CARD_PADDING = 14;
+	private static final int SWITCH_TRACK_HEIGHT = 28;
+	private static final int CTA_HEIGHT = 32;
+	private static final int QUIT_BUTTON_SIZE = 24;
 
 	private PlayMode playMode = PlayMode.SINGLEPLAYER;
 	private boolean hasModMenu;
 
 	// Layout coordinates cached for rendering chrome
 	private int margin;
-	private int topBarX;
-	private int topBarY;
-	private int topBarWidth;
 	private int dividerX;
 
 	private int playCardX;
@@ -44,7 +45,6 @@ public class LoserTitleScreen extends Screen {
 	private int switchTrackX;
 	private int switchTrackY;
 	private int switchTrackWidth;
-	private int switchTrackHeight;
 	private int infoLineY;
 
 	private int statusPillX;
@@ -67,26 +67,23 @@ public class LoserTitleScreen extends Screen {
 	@Override
 	protected void init() {
 		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
-		this.margin = Math.max(12, Math.min(24, this.width / 32));
+		this.margin = Math.max(16, Math.min(28, this.width / 28));
 
-		// Top bar geometry
-		this.topBarX = this.margin;
-		this.topBarY = 12;
-		this.topBarWidth = Math.max(220, this.width - this.margin * 2);
-
+		// Full-width borderless top strip layout
 		String brandText = "LOSER MENU";
 		int brandWidth = this.textRenderer.getWidth(brandText);
-		this.dividerX = this.topBarX + 12 + brandWidth + 10;
+		this.dividerX = this.margin + brandWidth + 14;
 
-		int navX = this.dividerX + 9;
-		int navY = this.topBarY + 5;
-		int navHeight = TOP_BAR_HEIGHT - 10;
-		int navGap = 4;
+		int navX = this.dividerX + 13;
+		int navHeight = 24;
+		int navY = (TOP_BAR_HEIGHT - navHeight) / 2;
+		int navGap = 6;
 
+		int playTabWidth = this.textRenderer.getWidth("Play") + 20;
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
-			this.textRenderer.getWidth("Play") + 16,
+			playTabWidth,
 			navHeight,
 			Text.literal("Play"),
 			GlassButtonWidget.Variant.NAV_TAB,
@@ -98,26 +95,10 @@ public class LoserTitleScreen extends Screen {
 				}
 			}
 		));
-		navX += this.textRenderer.getWidth("Play") + 16 + navGap;
-
-		if (this.hasModMenu) {
-			int modsWidth = this.textRenderer.getWidth("Mods") + 16;
-			this.addDrawableChild(new GlassButtonWidget(
-				navX,
-				navY,
-				modsWidth,
-				navHeight,
-				Text.literal("Mods"),
-				GlassButtonWidget.Variant.NAV_TAB,
-				false,
-				null,
-				this::openModMenuScreen
-			));
-			navX += modsWidth + navGap;
-		}
+		navX += playTabWidth + navGap;
 
 		Text optionsLabel = Text.translatable("menu.options");
-		int optionsWidth = this.textRenderer.getWidth(optionsLabel) + 16;
+		int optionsWidth = this.textRenderer.getWidth(optionsLabel) + 20;
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
@@ -129,39 +110,55 @@ public class LoserTitleScreen extends Screen {
 			null,
 			() -> this.client.setScreen(new OptionsScreen(this, this.client.options))
 		));
+		navX += optionsWidth + navGap;
 
-		// Compact Quit action on top-right
-		Text quitLabel = Text.literal("× ").append(Text.translatable("menu.quit"));
-		int quitWidth = Math.max(52, this.textRenderer.getWidth(quitLabel) + 16);
-		int quitX = this.topBarX + this.topBarWidth - 6 - quitWidth;
-		this.addDrawableChild(new GlassButtonWidget(
+		if (this.hasModMenu) {
+			int modsWidth = this.textRenderer.getWidth("Mods") + 20;
+			this.addDrawableChild(new GlassButtonWidget(
+				navX,
+				navY,
+				modsWidth,
+				navHeight,
+				Text.literal("Mods"),
+				GlassButtonWidget.Variant.NAV_TAB,
+				false,
+				null,
+				this::openModMenuScreen
+			));
+		}
+
+		// Minimal icon-style Quit action on top-right
+		int quitX = this.width - this.margin - QUIT_BUTTON_SIZE;
+		int quitY = (TOP_BAR_HEIGHT - QUIT_BUTTON_SIZE) / 2;
+		GlassButtonWidget quitButton = new GlassButtonWidget(
 			quitX,
-			navY,
-			quitWidth,
-			navHeight,
-			quitLabel,
+			quitY,
+			QUIT_BUTTON_SIZE,
+			QUIT_BUTTON_SIZE,
+			Text.literal("×"),
 			GlassButtonWidget.Variant.DANGER_COMPACT,
 			false,
 			null,
 			() -> this.client.scheduleStop()
-		));
+		);
+		quitButton.setTooltip(Tooltip.of(Text.translatable("menu.quit")));
+		this.addDrawableChild(quitButton);
 
 		// Footer & bottom-right floating play card geometry
 		this.footerY = this.height - 16;
-		this.playCardWidth = Math.min(248, Math.max(196, (int) (this.width * 0.34f)));
+		this.playCardWidth = Math.min(256, Math.max(204, (int) (this.width * 0.34f)));
 		this.playCardX = this.width - this.margin - this.playCardWidth;
-		this.playCardY = Math.max(this.topBarY + TOP_BAR_HEIGHT + 12, this.footerY - 10 - PLAY_CARD_HEIGHT);
+		this.playCardY = Math.max(TOP_BAR_HEIGHT + 12, this.footerY - 12 - PLAY_CARD_HEIGHT);
 
-		// Segmented switcher inside play card
+		// Segmented switcher inside play card with airy padding
 		this.switchTrackX = this.playCardX + CARD_PADDING;
 		this.switchTrackY = this.playCardY + CARD_PADDING;
 		this.switchTrackWidth = this.playCardWidth - CARD_PADDING * 2;
-		this.switchTrackHeight = 24;
 
-		int segPad = 2;
+		int segPad = 3;
 		int segWidth = (this.switchTrackWidth - segPad * 2) / 2;
 		int segRightWidth = this.switchTrackWidth - segPad * 2 - segWidth;
-		int segHeight = this.switchTrackHeight - segPad * 2;
+		int segHeight = SWITCH_TRACK_HEIGHT - segPad * 2;
 
 		this.singleplayerTab = new GlassButtonWidget(
 			this.switchTrackX + segPad,
@@ -188,15 +185,14 @@ public class LoserTitleScreen extends Screen {
 		this.addDrawableChild(this.singleplayerTab);
 		this.addDrawableChild(this.multiplayerTab);
 
-		this.infoLineY = this.switchTrackY + this.switchTrackHeight + 9;
+		this.infoLineY = this.switchTrackY + SWITCH_TRACK_HEIGHT + 8;
 
-		int ctaHeight = 30;
-		int ctaY = this.playCardY + PLAY_CARD_HEIGHT - CARD_PADDING - ctaHeight;
+		int ctaY = this.playCardY + PLAY_CARD_HEIGHT - CARD_PADDING - CTA_HEIGHT;
 		this.playButton = new GlassButtonWidget(
 			this.playCardX + CARD_PADDING,
 			ctaY,
 			this.playCardWidth - CARD_PADDING * 2,
-			ctaHeight,
+			CTA_HEIGHT,
 			this.getPrimaryCtaText(),
 			GlassButtonWidget.Variant.PRIMARY,
 			false,
@@ -210,8 +206,7 @@ public class LoserTitleScreen extends Screen {
 		this.statusPillY = this.playCardY + PLAY_CARD_HEIGHT - STATUS_PILL_HEIGHT;
 
 		// Right / center-right 3D player model stage
-		int topContentBottom = this.topBarY + TOP_BAR_HEIGHT;
-		int availableAboveCard = this.playCardY - topContentBottom - 12;
+		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 12;
 		int stageX;
 		int stageY;
 		int stageWidth;
@@ -223,10 +218,11 @@ public class LoserTitleScreen extends Screen {
 			stageX = this.playCardX + (this.playCardWidth - stageWidth) / 2;
 			stageY = this.playCardY - 8 - stageHeight;
 		} else {
-			stageHeight = Math.max(90, Math.min(150, this.footerY - topContentBottom - 24));
+			int availableHeight = Math.max(90, this.statusPillY - TOP_BAR_HEIGHT - 10);
+			stageHeight = Math.min(144, availableHeight);
 			stageWidth = Math.min(130, Math.max(84, (int) (stageHeight * 0.8f)));
 			stageX = Math.max(this.margin, this.playCardX - stageWidth - 16);
-			stageY = topContentBottom + Math.max(8, (this.footerY - topContentBottom - stageHeight) / 2);
+			stageY = TOP_BAR_HEIGHT + Math.max(4, (this.statusPillY - TOP_BAR_HEIGHT - stageHeight) / 2);
 		}
 
 		this.addDrawableChild(new PlayerPreviewWidget(stageX, stageY, stageWidth, stageHeight, this.client));
@@ -290,23 +286,13 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private void renderTopBarChrome(DrawContext context) {
-		BentoTheme.drawGlassPanel(
-			context,
-			this.topBarX,
-			this.topBarY,
-			this.topBarWidth,
-			TOP_BAR_HEIGHT,
-			PANEL_RADIUS,
-			BentoTheme.GLASS_BAR_BG,
-			BentoTheme.BORDER_SUBTLE,
-			BentoTheme.SPECULAR_TOP,
-			false
-		);
+		BentoTheme.drawTopStrip(context, this.width, TOP_BAR_HEIGHT);
 
-		int textY = this.topBarY + (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		context.drawText(this.textRenderer, "LOSER MENU", this.topBarX + 12, textY, BentoTheme.TEXT_PRIMARY, false);
+		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
+		context.drawText(this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY, false);
 
-		context.fill(this.dividerX, this.topBarY + 8, this.dividerX + 1, this.topBarY + TOP_BAR_HEIGHT - 8, BentoTheme.DIVIDER_SUBTLE);
+		int dividerTop = (TOP_BAR_HEIGHT - 12) / 2;
+		context.fill(this.dividerX, dividerTop, this.dividerX + 1, dividerTop + 12, BentoTheme.DIVIDER_SUBTLE);
 	}
 
 	private void renderPlayCardChrome(DrawContext context) {
@@ -318,7 +304,7 @@ public class LoserTitleScreen extends Screen {
 			PLAY_CARD_HEIGHT,
 			PANEL_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
-			BentoTheme.BORDER_SUBTLE,
+			BentoTheme.BORDER_PANEL,
 			BentoTheme.SPECULAR_TOP,
 			false
 		);
@@ -329,8 +315,8 @@ public class LoserTitleScreen extends Screen {
 			this.switchTrackX,
 			this.switchTrackY,
 			this.switchTrackWidth,
-			this.switchTrackHeight,
-			6,
+			SWITCH_TRACK_HEIGHT,
+			8,
 			BentoTheme.GLASS_SEGMENT_TRACK
 		);
 		BentoTheme.drawRoundedBorder(
@@ -338,8 +324,8 @@ public class LoserTitleScreen extends Screen {
 			this.switchTrackX,
 			this.switchTrackY,
 			this.switchTrackWidth,
-			this.switchTrackHeight,
-			6,
+			SWITCH_TRACK_HEIGHT,
+			8,
 			BentoTheme.BORDER_SUBTLE
 		);
 
@@ -355,8 +341,8 @@ public class LoserTitleScreen extends Screen {
 		boolean online = isOnlineSession(session);
 		String statusSuffix = online ? " · Online" : " · Offline";
 
-		int maxPillWidth = Math.max(60, this.playCardX - this.statusPillX - 10);
-		int dotSize = 6;
+		int maxPillWidth = Math.max(60, this.playCardX - this.statusPillX - 12);
+		int dotSize = 5;
 		int padX = 10;
 		int reserved = padX * 2 + dotSize + 6;
 		int suffixWidth = this.textRenderer.getWidth(statusSuffix);
@@ -369,17 +355,14 @@ public class LoserTitleScreen extends Screen {
 		int nameWidth = this.textRenderer.getWidth(displayName);
 		int pillWidth = Math.min(maxPillWidth, reserved + nameWidth + suffixWidth);
 
-		BentoTheme.drawGlassPanel(
+		BentoTheme.drawFrostedPill(
 			context,
 			this.statusPillX,
 			this.statusPillY,
 			pillWidth,
 			STATUS_PILL_HEIGHT,
-			STATUS_PILL_HEIGHT / 2,
 			BentoTheme.GLASS_PILL_BG,
-			BentoTheme.BORDER_SUBTLE,
-			BentoTheme.SPECULAR_TOP,
-			false
+			BentoTheme.BORDER_PILL
 		);
 
 		int dotX = this.statusPillX + padX;
@@ -388,7 +371,7 @@ public class LoserTitleScreen extends Screen {
 
 		int textX = dotX + dotSize + 6;
 		int textY = this.statusPillY + (STATUS_PILL_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		context.drawText(this.textRenderer, displayName, textX, textY, BentoTheme.TEXT_PRIMARY, false);
+		context.drawText(this.textRenderer, displayName, textX, textY, BentoTheme.TEXT_SECONDARY, false);
 		if (textX + nameWidth + suffixWidth <= this.statusPillX + pillWidth - 4) {
 			context.drawText(this.textRenderer, statusSuffix, textX + nameWidth, textY, BentoTheme.TEXT_MUTED, false);
 		}
