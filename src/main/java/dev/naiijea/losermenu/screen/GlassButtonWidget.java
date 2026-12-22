@@ -111,11 +111,11 @@ public class GlassButtonWidget extends PressableWidget {
 		int radius = Math.min(6, height / 2);
 		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
-			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
 		if (this.focusProgress > 0.01f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x - 1,
 				y - 1,
@@ -128,10 +128,10 @@ public class GlassButtonWidget extends PressableWidget {
 
 		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textColor = BentoTheme.lerpColor(textIdle, BentoTheme.TEXT_HOVER, this.hoverProgress);
-		int textWidth = textRenderer.getWidth(this.getMessage());
+		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
-		context.drawText(textRenderer, this.getMessage(), textX, textY, textColor, false);
+		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 
 		float indicatorVisibility = Math.max(this.selectProgress, this.hoverProgress * 0.35f);
 		if (indicatorVisibility > 0.02f) {
@@ -150,11 +150,11 @@ public class GlassButtonWidget extends PressableWidget {
 		int selectedBg = BentoTheme.lerpColor(BentoTheme.GLASS_SEGMENT_ACTIVE, 0x30FFFFFF, this.hoverProgress);
 		int bgColor = BentoTheme.lerpColor(unselectedBg, selectedBg, this.selectProgress);
 		if ((bgColor >>> 24) > 0) {
-			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
 		if (this.selectProgress > 0.01f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x,
 				y,
@@ -175,7 +175,7 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 
 		if (this.focusProgress > 0.01f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x - 1,
 				y - 1,
@@ -189,10 +189,10 @@ public class GlassButtonWidget extends PressableWidget {
 		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textActive = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, this.selectProgress);
 		int textColor = BentoTheme.lerpColor(textIdle, textActive, this.hoverProgress);
-		int textWidth = textRenderer.getWidth(this.getMessage());
+		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
-		context.drawText(textRenderer, this.getMessage(), textX, textY, textColor, false);
+		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 	}
 
 	private void drawPrimary(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
@@ -205,7 +205,7 @@ public class GlassButtonWidget extends PressableWidget {
 
 		BentoTheme.drawSoftShadow(context, x, drawY + 1, width, height, radius);
 		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, Math.max(this.hoverProgress, this.focusProgress * 0.65f));
-		BentoTheme.fillRoundedRect(context, x, drawY, width, height, radius, bgColor);
+		GlassBackdrop.fillRoundedRect(context, x, drawY, width, height, radius, bgColor);
 
 		// Subtle glass sheen across upper half of the pill
 		int sheenHeight = Math.max(2, height / 2);
@@ -221,9 +221,9 @@ public class GlassButtonWidget extends PressableWidget {
 			);
 		}
 
-		BentoTheme.drawRoundedBorder(context, x, drawY, width, height, radius, borderColor);
+		GlassBackdrop.drawRoundedBorder(context, x, drawY, width, height, radius, borderColor);
 		if (this.focusProgress > 0.01f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x - 2,
 				drawY - 2,
@@ -237,15 +237,15 @@ public class GlassButtonWidget extends PressableWidget {
 		int textY = drawY + (height - textRenderer.fontHeight) / 2 + 1;
 		if (this.trailingHint != null && !this.trailingHint.isEmpty()) {
 			int padX = 16;
-			context.drawText(textRenderer, this.getMessage(), x + padX, textY, BentoTheme.CTA_TEXT, false);
+			MenuFonts.drawBold(context, textRenderer, this.getMessage(), x + padX, textY, BentoTheme.CTA_TEXT);
 
-			int hintWidth = textRenderer.getWidth(this.trailingHint);
+			int hintWidth = MenuFonts.boldWidth(textRenderer, this.trailingHint);
 			int hintShift = Math.round(this.hoverProgress * 3.0f);
 			int hintX = x + width - padX - hintWidth + hintShift;
-			context.drawText(textRenderer, this.trailingHint, hintX, textY, BentoTheme.CTA_TEXT, false);
+			MenuFonts.drawBold(context, textRenderer, this.trailingHint, hintX, textY, BentoTheme.CTA_TEXT);
 		} else {
-			int textWidth = textRenderer.getWidth(this.getMessage());
-			context.drawText(textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.CTA_TEXT, false);
+			int textWidth = MenuFonts.boldWidth(textRenderer, this.getMessage());
+			MenuFonts.drawBold(context, textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.CTA_TEXT);
 		}
 	}
 
@@ -253,11 +253,11 @@ public class GlassButtonWidget extends PressableWidget {
 		int radius = Math.min(height / 2, 6);
 		int bgColor = BentoTheme.withAlpha(BentoTheme.DANGER_BG_HOVER, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
-			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+			GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
 		if (this.hoverProgress > 0.02f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x,
 				y,
@@ -269,7 +269,7 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 
 		if (this.focusProgress > 0.01f) {
-			BentoTheme.drawRoundedBorder(
+			GlassBackdrop.drawRoundedBorder(
 				context,
 				x - 1,
 				y - 1,
@@ -281,10 +281,10 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 
 		int iconColor = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.DANGER_ICON_HOVER, this.hoverProgress);
-		int textWidth = textRenderer.getWidth(this.getMessage());
+		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
-		context.drawText(textRenderer, this.getMessage(), textX, textY, iconColor, false);
+		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, iconColor);
 	}
 
 	@Override

@@ -243,10 +243,10 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		if (this.hintAlpha > 0.03f && client != null) {
 			TextRenderer textRenderer = client.textRenderer;
 			String hint = "Drag to rotate";
-			int hintWidth = textRenderer.getWidth(hint);
+			int hintWidth = MenuFonts.width(textRenderer, hint);
 			int hintX = x + (width - hintWidth) / 2;
 			int hintY = y + height - textRenderer.fontHeight + 2;
-			context.drawText(textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, this.hintAlpha), false);
+			MenuFonts.draw(context, textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, this.hintAlpha));
 		}
 	}
 

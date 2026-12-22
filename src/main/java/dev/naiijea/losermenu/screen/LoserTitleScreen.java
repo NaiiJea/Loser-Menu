@@ -71,7 +71,7 @@ public class LoserTitleScreen extends Screen {
 
 		// Full-width borderless top strip layout
 		String brandText = "LOSER MENU";
-		int brandWidth = this.textRenderer.getWidth(brandText);
+		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
 		this.dividerX = this.margin + brandWidth + 14;
 
 		int navX = this.dividerX + 13;
@@ -79,7 +79,7 @@ public class LoserTitleScreen extends Screen {
 		int navY = (TOP_BAR_HEIGHT - navHeight) / 2;
 		int navGap = 6;
 
-		int playTabWidth = this.textRenderer.getWidth("Play") + 20;
+		int playTabWidth = MenuFonts.width(this.textRenderer, "Play") + 20;
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
@@ -98,7 +98,7 @@ public class LoserTitleScreen extends Screen {
 		navX += playTabWidth + navGap;
 
 		Text optionsLabel = Text.translatable("menu.options");
-		int optionsWidth = this.textRenderer.getWidth(optionsLabel) + 20;
+		int optionsWidth = MenuFonts.width(this.textRenderer, optionsLabel) + 20;
 		this.addDrawableChild(new GlassButtonWidget(
 			navX,
 			navY,
@@ -113,7 +113,7 @@ public class LoserTitleScreen extends Screen {
 		navX += optionsWidth + navGap;
 
 		if (this.hasModMenu) {
-			int modsWidth = this.textRenderer.getWidth("Mods") + 20;
+			int modsWidth = MenuFonts.width(this.textRenderer, "Mods") + 20;
 			this.addDrawableChild(new GlassButtonWidget(
 				navX,
 				navY,
@@ -269,11 +269,7 @@ public class LoserTitleScreen extends Screen {
 			}
 		}
 
-		if (!panoramaRendered) {
-			BentoTheme.drawFallbackBackdrop(context, this.width, this.height);
-		}
-
-		BentoTheme.drawPanoramaScrim(context, this.width, this.height);
+		GlassBackdrop.renderBackdrop(context, this.width, this.height, this.client, panoramaRendered, true);
 	}
 
 	@Override
@@ -286,17 +282,17 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private void renderTopBarChrome(DrawContext context) {
-		BentoTheme.drawTopStrip(context, this.width, TOP_BAR_HEIGHT);
+		GlassBackdrop.drawTopStrip(context, this.width, TOP_BAR_HEIGHT);
 
 		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		context.drawText(this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY, false);
+		MenuFonts.drawBold(context, this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY);
 
 		int dividerTop = (TOP_BAR_HEIGHT - 12) / 2;
 		context.fill(this.dividerX, dividerTop, this.dividerX + 1, dividerTop + 12, BentoTheme.DIVIDER_SUBTLE);
 	}
 
 	private void renderPlayCardChrome(DrawContext context) {
-		BentoTheme.drawGlassPanel(
+		GlassBackdrop.drawFrostedPanel(
 			context,
 			this.playCardX,
 			this.playCardY,
@@ -310,7 +306,7 @@ public class LoserTitleScreen extends Screen {
 		);
 
 		// Segmented switcher recessed track
-		BentoTheme.fillRoundedRect(
+		GlassBackdrop.fillRoundedRect(
 			context,
 			this.switchTrackX,
 			this.switchTrackY,
@@ -319,7 +315,7 @@ public class LoserTitleScreen extends Screen {
 			8,
 			BentoTheme.GLASS_SEGMENT_TRACK
 		);
-		BentoTheme.drawRoundedBorder(
+		GlassBackdrop.drawRoundedBorder(
 			context,
 			this.switchTrackX,
 			this.switchTrackY,
@@ -332,7 +328,7 @@ public class LoserTitleScreen extends Screen {
 		String infoLine = this.playMode == PlayMode.SINGLEPLAYER
 			? "Local worlds & saves"
 			: "Saved servers & LAN games";
-		context.drawText(this.textRenderer, infoLine, this.playCardX + CARD_PADDING + 2, this.infoLineY, BentoTheme.TEXT_MUTED, false);
+		MenuFonts.draw(context, this.textRenderer, infoLine, this.playCardX + CARD_PADDING + 2, this.infoLineY, BentoTheme.TEXT_MUTED);
 	}
 
 	private void renderStatusPill(DrawContext context) {
@@ -345,17 +341,17 @@ public class LoserTitleScreen extends Screen {
 		int dotSize = 5;
 		int padX = 10;
 		int reserved = padX * 2 + dotSize + 6;
-		int suffixWidth = this.textRenderer.getWidth(statusSuffix);
+		int suffixWidth = MenuFonts.width(this.textRenderer, statusSuffix);
 		String displayName = username;
-		if (reserved + this.textRenderer.getWidth(displayName) + suffixWidth > maxPillWidth) {
+		if (reserved + MenuFonts.width(this.textRenderer, displayName) + suffixWidth > maxPillWidth) {
 			int allowedNameWidth = Math.max(16, maxPillWidth - reserved - suffixWidth);
-			displayName = this.textRenderer.trimToWidth(displayName, allowedNameWidth);
+			displayName = MenuFonts.trimToWidth(this.textRenderer, displayName, allowedNameWidth);
 		}
 
-		int nameWidth = this.textRenderer.getWidth(displayName);
+		int nameWidth = MenuFonts.width(this.textRenderer, displayName);
 		int pillWidth = Math.min(maxPillWidth, reserved + nameWidth + suffixWidth);
 
-		BentoTheme.drawFrostedPill(
+		GlassBackdrop.drawFrostedPill(
 			context,
 			this.statusPillX,
 			this.statusPillY,
@@ -371,20 +367,20 @@ public class LoserTitleScreen extends Screen {
 
 		int textX = dotX + dotSize + 6;
 		int textY = this.statusPillY + (STATUS_PILL_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		context.drawText(this.textRenderer, displayName, textX, textY, BentoTheme.TEXT_SECONDARY, false);
+		MenuFonts.draw(context, this.textRenderer, displayName, textX, textY, BentoTheme.TEXT_SECONDARY);
 		if (textX + nameWidth + suffixWidth <= this.statusPillX + pillWidth - 4) {
-			context.drawText(this.textRenderer, statusSuffix, textX + nameWidth, textY, BentoTheme.TEXT_MUTED, false);
+			MenuFonts.draw(context, this.textRenderer, statusSuffix, textX + nameWidth, textY, BentoTheme.TEXT_MUTED);
 		}
 	}
 
 	private void renderFooter(DrawContext context) {
 		String leftText = "Loser Menu · Fabric " + SharedConstants.getGameVersion().name();
 		String rightText = "Not affiliated with Mojang AB";
-		int rightWidth = this.textRenderer.getWidth(rightText);
+		int rightWidth = MenuFonts.width(this.textRenderer, rightText);
 
-		context.drawText(this.textRenderer, leftText, this.margin, this.footerY, BentoTheme.TEXT_MUTED, false);
-		if (this.margin + this.textRenderer.getWidth(leftText) + 16 < this.width - this.margin - rightWidth) {
-			context.drawText(this.textRenderer, rightText, this.width - this.margin - rightWidth, this.footerY, BentoTheme.TEXT_MUTED, false);
+		MenuFonts.draw(context, this.textRenderer, leftText, this.margin, this.footerY, BentoTheme.TEXT_MUTED);
+		if (this.margin + MenuFonts.width(this.textRenderer, leftText) + 16 < this.width - this.margin - rightWidth) {
+			MenuFonts.draw(context, this.textRenderer, rightText, this.width - this.margin - rightWidth, this.footerY, BentoTheme.TEXT_MUTED);
 		}
 	}
 

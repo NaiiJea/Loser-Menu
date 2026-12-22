@@ -14,6 +14,7 @@ public final class BentoTheme {
 
 	// Atmospheric panorama scrim & subtle vignettes
 	public static final int SCRIM_TINT = 0x1207090F;
+	public static final int FALLBACK_BLUR_WASH = 0x2407090F;
 	public static final int SCRIM_TOP = 0x7A05070C;
 	public static final int SCRIM_BOTTOM = 0x8A05070C;
 	public static final int SCRIM_CLEAR = 0x0005070C;
