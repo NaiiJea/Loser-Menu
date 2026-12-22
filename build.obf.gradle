@@ -29,8 +29,15 @@ processResources {
 	]
 	inputs.properties(props)
 
+	exclude 'assets/loser-menu/textures/gui/title/background/panorama_*.png'
+
 	filesMatching(['fabric.mod.json', 'loser-menu.mixins.json']) {
 		expand props
+	}
+
+	from(rootProject.file('src/main/resources/assets/loser-menu/textures/gui/title/background')) {
+		include 'panorama_*.png'
+		into 'assets/minecraft/textures/gui/title/background'
 	}
 }
 

@@ -21,7 +21,23 @@ if (hasJava25) {
 		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 	}
 
+	sourceSets {
+		main {
+			java {
+				setSrcDirs(['src/main/java'])
+			}
+			resources {
+				setSrcDirs(['src/main/resources', rootProject.file('src/main/resources')])
+			}
+		}
+	}
+
+	tasks.named('stonecutterGenerate').configure {
+		enabled = false
+	}
+
 	processResources {
+		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 		def props = [
 			version             : project.version,
 			minecraft_dependency: project.minecraft_dependency,
@@ -30,8 +46,15 @@ if (hasJava25) {
 		]
 		inputs.properties(props)
 
+		exclude 'assets/loser-menu/textures/gui/title/background/panorama_*.png'
+
 		filesMatching(['fabric.mod.json', 'loser-menu.mixins.json']) {
 			expand props
+		}
+
+		from(rootProject.file('src/main/resources/assets/loser-menu/textures/gui/title/background')) {
+			include 'panorama_*.png'
+			into 'assets/minecraft/textures/gui/title/background'
 		}
 	}
 
