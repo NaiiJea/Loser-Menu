@@ -21,6 +21,8 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -32,6 +34,48 @@ public class LoserTitleScreen extends Screen {
 		SINGLEPLAYER,
 		MULTIPLAYER
 	}
+
+	private enum RevealMode {
+		FULL_LAUNCH,
+		RETURN_FADE,
+		NONE
+	}
+
+	private enum RevealGroup {
+		TOP_BAR,
+		PLAY_CARD,
+		PROFILE_CLUSTER
+	}
+
+	private record AnimatedWidget(GlassButtonWidget widget, int baseY, RevealGroup group) {
+	}
+
+	private static final String BRAND_TITLE = "LOSER";
+
+	private static final float FULL_LAUNCH_DURATION_SEC = 1.40f;
+	private static final float RETURN_FADE_DURATION_SEC = 0.20f;
+
+	private static final float BACKDROP_REVEAL_START = 0.00f;
+	private static final float BACKDROP_REVEAL_END = 0.55f;
+	private static final float TOP_BAR_REVEAL_START = 0.20f;
+	private static final float TOP_BAR_REVEAL_END = 0.70f;
+	private static final float PLAY_CARD_REVEAL_START = 0.36f;
+	private static final float PLAY_CARD_REVEAL_END = 0.96f;
+	private static final float PROFILE_REVEAL_START = 0.50f;
+	private static final float PROFILE_REVEAL_END = 1.10f;
+	private static final float PLAYER_REVEAL_START = 0.54f;
+	private static final float PLAYER_REVEAL_END = 1.14f;
+	private static final float FOOTER_REVEAL_START = 0.66f;
+	private static final float FOOTER_REVEAL_END = 1.26f;
+
+	private static final int TOP_BAR_SLIDE_PX = 6;
+	private static final int PLAY_CARD_SLIDE_PX = 14;
+	private static final int PROFILE_SLIDE_PX = 12;
+	private static final int PLAYER_SLIDE_PX = 10;
+	private static final int FOOTER_SLIDE_PX = 6;
+	private static final int RETURN_SLIDE_PX = 4;
+
+	private static boolean sessionLaunchRevealPlayed;
 
 	private static final int TOP_BAR_HEIGHT = 40;
 	private static final int CLUSTER_HEIGHT = 44;
@@ -82,8 +126,19 @@ public class LoserTitleScreen extends Screen {
 	private GlassButtonWidget playButton;
 	private GlassButtonWidget allItemsButton;
 
+	private final List<AnimatedWidget> animatedWidgets = new ArrayList<>();
+	private @Nullable PlayerPreviewWidget playerPreviewWidget;
+	private int playerStageBaseY;
+
+	private boolean attachPending = true;
+	private RevealMode revealMode = RevealMode.NONE;
+	private float revealElapsed;
+	private boolean revealFinished = true;
+	private boolean revealClockStarted;
+	private long lastRevealNanos;
+
 	public LoserTitleScreen() {
-		super(Text.literal("Loser Menu"));
+		super(Text.literal(BRAND_TITLE));
 	}
 
 	@Override
@@ -94,6 +149,27 @@ public class LoserTitleScreen extends Screen {
 	@Override
 	protected void init() {
 		this.lobbyController.onScreenAttach(this.client, this.width, this.height);
+		this.animatedWidgets.clear();
+		this.playerPreviewWidget = null;
+
+		if (this.attachPending) {
+			this.attachPending = false;
+			if (!sessionLaunchRevealPlayed) {
+				sessionLaunchRevealPlayed = true;
+				this.revealMode = RevealMode.FULL_LAUNCH;
+				this.revealElapsed = 0.0f;
+				this.revealFinished = false;
+				this.revealClockStarted = false;
+				this.lobbyController.getPlayerPreviewState().setWalkInDelay(PLAYER_REVEAL_START);
+			} else {
+				this.revealMode = RevealMode.RETURN_FADE;
+				this.revealElapsed = 0.0f;
+				this.revealFinished = false;
+				this.revealClockStarted = false;
+				this.lobbyController.getPlayerPreviewState().setWalkInDelay(0.0f);
+			}
+		}
+
 		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
 		this.margin = Math.max(16, Math.min(28, this.width / 28));
 		boolean compactHeight = this.height < 280;
@@ -101,8 +177,7 @@ public class LoserTitleScreen extends Screen {
 		this.avatarSkinSupplier = this.createSafeAvatarSupplier();
 
 		// Full-width 3-zone top strip layout: Left brand | Center nav | Right utility + quit
-		String brandText = "LOSER MENU";
-		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
+		int brandWidth = MenuFonts.boldWidth(this.textRenderer, BRAND_TITLE);
 		int brandRight = this.margin + brandWidth;
 
 		// Right zone: [Fullscreen] [Quit]
@@ -128,7 +203,7 @@ public class LoserTitleScreen extends Screen {
 		int maxNavX = Math.max(minNavX, fullscreenX - 12 - totalNavWidth);
 		int navX = Math.max(minNavX, Math.min(maxNavX, (this.width - totalNavWidth) / 2));
 
-		this.addDrawableChild(new GlassButtonWidget(
+		this.addAnimatedButton(new GlassButtonWidget(
 			navX,
 			navY,
 			playTabWidth,
@@ -142,11 +217,11 @@ public class LoserTitleScreen extends Screen {
 					this.setFocused(this.playButton);
 				}
 			}
-		));
+		), RevealGroup.TOP_BAR);
 		navX += playTabWidth + navGap;
 
 		if (this.hasModMenu) {
-			this.addDrawableChild(new GlassButtonWidget(
+			this.addAnimatedButton(new GlassButtonWidget(
 				navX,
 				navY,
 				modsTabWidth,
@@ -156,11 +231,11 @@ public class LoserTitleScreen extends Screen {
 				false,
 				null,
 				this::openModMenuScreen
-			));
+			), RevealGroup.TOP_BAR);
 			navX += modsTabWidth + navGap;
 		}
 
-		this.addDrawableChild(new GlassButtonWidget(
+		this.addAnimatedButton(new GlassButtonWidget(
 			navX,
 			navY,
 			optionsTabWidth,
@@ -170,7 +245,7 @@ public class LoserTitleScreen extends Screen {
 			false,
 			null,
 			() -> this.client.setScreen(new OptionsScreen(this, this.client.options))
-		));
+		), RevealGroup.TOP_BAR);
 
 		GlassButtonWidget fullscreenButton = new GlassButtonWidget(
 			fullscreenX,
@@ -185,7 +260,7 @@ public class LoserTitleScreen extends Screen {
 			this::toggleFullscreen
 		);
 		fullscreenButton.setTooltip(Tooltip.of(Text.literal("Toggle Fullscreen")));
-		this.addDrawableChild(fullscreenButton);
+		this.addAnimatedButton(fullscreenButton, RevealGroup.TOP_BAR);
 
 		GlassButtonWidget quitButton = new GlassButtonWidget(
 			quitX,
@@ -200,7 +275,7 @@ public class LoserTitleScreen extends Screen {
 			() -> this.client.scheduleStop()
 		);
 		quitButton.setTooltip(Tooltip.of(Text.translatable("menu.quit")));
-		this.addDrawableChild(quitButton);
+		this.addAnimatedButton(quitButton, RevealGroup.TOP_BAR);
 
 		// Footer & bottom-right decluttered play card geometry
 		this.footerY = this.height - 15;
@@ -256,8 +331,8 @@ public class LoserTitleScreen extends Screen {
 			null,
 			() -> this.setPlayMode(PlayMode.MULTIPLAYER)
 		);
-		this.addDrawableChild(this.singleplayerTab);
-		this.addDrawableChild(this.multiplayerTab);
+		this.addAnimatedButton(this.singleplayerTab, RevealGroup.PLAY_CARD);
+		this.addAnimatedButton(this.multiplayerTab, RevealGroup.PLAY_CARD);
 
 		// Row 2: Clean borderless preview icon tile + vertically centered status copy
 		this.previewRowY = this.switchTrackY + SWITCH_TRACK_HEIGHT + rowGap;
@@ -277,7 +352,7 @@ public class LoserTitleScreen extends Screen {
 			"→",
 			this::launchSelectedMode
 		);
-		this.addDrawableChild(this.playButton);
+		this.addAnimatedButton(this.playButton, RevealGroup.PLAY_CARD);
 
 		// Row 4: Minimal footer row inside Play card (count + ghost All worlds/servers link)
 		this.footerRowY = ctaY + CTA_HEIGHT + footerGap;
@@ -295,7 +370,7 @@ public class LoserTitleScreen extends Screen {
 			null,
 			this::launchSelectedMode
 		);
-		this.addDrawableChild(this.allItemsButton);
+		this.addAnimatedButton(this.allItemsButton, RevealGroup.PLAY_CARD);
 
 		// Bottom-left unified profile & quick utility frosted card
 		this.clusterY = this.playCardY + this.playCardHeight - CLUSTER_HEIGHT;
@@ -323,7 +398,7 @@ public class LoserTitleScreen extends Screen {
 				() -> this.client.setScreen(new VideoOptionsScreen(this, this.client, this.client.options))
 			);
 			videoButton.setTooltip(Tooltip.of(Text.translatable("options.video")));
-			this.addDrawableChild(videoButton);
+			this.addAnimatedButton(videoButton, RevealGroup.PROFILE_CLUSTER);
 
 			GlassButtonWidget soundButton = new GlassButtonWidget(
 				soundX,
@@ -338,7 +413,7 @@ public class LoserTitleScreen extends Screen {
 				() -> this.client.setScreen(new SoundOptionsScreen(this, this.client.options))
 			);
 			soundButton.setTooltip(Tooltip.of(Text.translatable("options.sounds")));
-			this.addDrawableChild(soundButton);
+			this.addAnimatedButton(soundButton, RevealGroup.PROFILE_CLUSTER);
 		} else {
 			this.showUtilityControls = false;
 			this.accountCardWidth = Math.min(184, maxClusterSpan);
@@ -366,22 +441,156 @@ public class LoserTitleScreen extends Screen {
 			stageY = TOP_BAR_HEIGHT + Math.max(6, (this.clusterY - TOP_BAR_HEIGHT - stageHeight) / 2);
 		}
 
-		this.addDrawableChild(new PlayerPreviewWidget(
+		this.playerStageBaseY = stageY;
+		this.playerPreviewWidget = new PlayerPreviewWidget(
 			stageX,
 			stageY,
 			stageWidth,
 			stageHeight,
 			this.client,
 			this.lobbyController.getPlayerPreviewState()
-		));
+		);
+		this.addDrawableChild(this.playerPreviewWidget);
 
 		this.setInitialFocus(this.playButton);
+		this.applyRevealToWidgets();
+	}
+
+	private void addAnimatedButton(GlassButtonWidget button, RevealGroup group) {
+		this.animatedWidgets.add(new AnimatedWidget(button, button.getY(), group));
+		this.addDrawableChild(button);
 	}
 
 	@Override
 	public void removed() {
+		this.attachPending = true;
 		this.lobbyController.onScreenDetach(this.client);
 		super.removed();
+	}
+
+	private void updateRevealAnimation() {
+		if (this.revealFinished) {
+			return;
+		}
+		long now = System.nanoTime();
+		if (!this.revealClockStarted) {
+			this.revealClockStarted = true;
+			this.lastRevealNanos = now;
+			this.applyRevealToWidgets();
+			return;
+		}
+		float dt = Math.max(0.0f, Math.min(0.05f, (now - this.lastRevealNanos) / 1_000_000_000.0f));
+		this.lastRevealNanos = now;
+
+		float duration = this.revealMode == RevealMode.FULL_LAUNCH ? FULL_LAUNCH_DURATION_SEC : RETURN_FADE_DURATION_SEC;
+		this.revealElapsed = Math.min(duration, this.revealElapsed + dt);
+		if (this.revealElapsed >= duration) {
+			this.revealFinished = true;
+		}
+		this.applyRevealToWidgets();
+	}
+
+	private float getGroupProgress(RevealGroup group) {
+		return switch (this.revealMode) {
+			case FULL_LAUNCH -> switch (group) {
+				case TOP_BAR -> easedWindow(this.revealElapsed, TOP_BAR_REVEAL_START, TOP_BAR_REVEAL_END);
+				case PLAY_CARD -> easedWindow(this.revealElapsed, PLAY_CARD_REVEAL_START, PLAY_CARD_REVEAL_END);
+				case PROFILE_CLUSTER -> easedWindow(this.revealElapsed, PROFILE_REVEAL_START, PROFILE_REVEAL_END);
+			};
+			case RETURN_FADE -> easedWindow(this.revealElapsed, 0.0f, RETURN_FADE_DURATION_SEC);
+			case NONE -> 1.0f;
+		};
+	}
+
+	private int getGroupOffsetY(RevealGroup group, float progress) {
+		int slidePx = switch (this.revealMode) {
+			case FULL_LAUNCH -> switch (group) {
+				case TOP_BAR -> TOP_BAR_SLIDE_PX;
+				case PLAY_CARD -> PLAY_CARD_SLIDE_PX;
+				case PROFILE_CLUSTER -> PROFILE_SLIDE_PX;
+			};
+			case RETURN_FADE -> RETURN_SLIDE_PX;
+			case NONE -> 0;
+		};
+		return Math.round((1.0f - progress) * slidePx);
+	}
+
+	private float getPlayerProgress() {
+		return switch (this.revealMode) {
+			case FULL_LAUNCH -> easedWindow(this.revealElapsed, PLAYER_REVEAL_START, PLAYER_REVEAL_END);
+			case RETURN_FADE -> easedWindow(this.revealElapsed, 0.0f, RETURN_FADE_DURATION_SEC);
+			case NONE -> 1.0f;
+		};
+	}
+
+	private int getPlayerOffsetY(float progress) {
+		int slidePx = switch (this.revealMode) {
+			case FULL_LAUNCH -> PLAYER_SLIDE_PX;
+			case RETURN_FADE -> RETURN_SLIDE_PX;
+			case NONE -> 0;
+		};
+		return Math.round((1.0f - progress) * slidePx);
+	}
+
+	private float getFooterProgress() {
+		return switch (this.revealMode) {
+			case FULL_LAUNCH -> easedWindow(this.revealElapsed, FOOTER_REVEAL_START, FOOTER_REVEAL_END);
+			case RETURN_FADE -> easedWindow(this.revealElapsed, 0.0f, RETURN_FADE_DURATION_SEC);
+			case NONE -> 1.0f;
+		};
+	}
+
+	private int getFooterOffsetY(float progress) {
+		int slidePx = switch (this.revealMode) {
+			case FULL_LAUNCH -> FOOTER_SLIDE_PX;
+			case RETURN_FADE -> RETURN_SLIDE_PX;
+			case NONE -> 0;
+		};
+		return Math.round((1.0f - progress) * slidePx);
+	}
+
+	private void applyRevealToWidgets() {
+		float topBarProgress = this.getGroupProgress(RevealGroup.TOP_BAR);
+		int topBarOffsetY = this.getGroupOffsetY(RevealGroup.TOP_BAR, topBarProgress);
+
+		float playCardProgress = this.getGroupProgress(RevealGroup.PLAY_CARD);
+		int playCardOffsetY = this.getGroupOffsetY(RevealGroup.PLAY_CARD, playCardProgress);
+
+		float profileProgress = this.getGroupProgress(RevealGroup.PROFILE_CLUSTER);
+		int profileOffsetY = this.getGroupOffsetY(RevealGroup.PROFILE_CLUSTER, profileProgress);
+
+		for (AnimatedWidget entry : this.animatedWidgets) {
+			float progress = switch (entry.group()) {
+				case TOP_BAR -> topBarProgress;
+				case PLAY_CARD -> playCardProgress;
+				case PROFILE_CLUSTER -> profileProgress;
+			};
+			int offsetY = switch (entry.group()) {
+				case TOP_BAR -> topBarOffsetY;
+				case PLAY_CARD -> playCardOffsetY;
+				case PROFILE_CLUSTER -> profileOffsetY;
+			};
+			entry.widget().setRevealAlpha(progress);
+			entry.widget().setY(entry.baseY() + offsetY);
+		}
+
+		if (this.playerPreviewWidget != null) {
+			float playerProgress = this.getPlayerProgress();
+			this.playerPreviewWidget.setRevealAlpha(playerProgress);
+			this.playerPreviewWidget.setY(this.playerStageBaseY + this.getPlayerOffsetY(playerProgress));
+		}
+	}
+
+	private static float easedWindow(float elapsed, float start, float end) {
+		if (elapsed <= start) {
+			return 0.0f;
+		}
+		if (elapsed >= end || end <= start) {
+			return 1.0f;
+		}
+		float t = (elapsed - start) / (end - start);
+		float inv = 1.0f - t;
+		return 1.0f - inv * inv * inv;
 	}
 
 	private @Nullable Supplier<SkinTextures> createSafeAvatarSupplier() {
@@ -492,6 +701,7 @@ public class LoserTitleScreen extends Screen {
 
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+		this.updateRevealAnimation();
 		this.lobbyController.renderBackground(
 			context,
 			this.client,
@@ -502,14 +712,44 @@ public class LoserTitleScreen extends Screen {
 			delta,
 			() -> this.renderPanoramaBackground(context, delta)
 		);
+
+		if (this.revealMode == RevealMode.FULL_LAUNCH) {
+			float backdropProgress = easedWindow(this.revealElapsed, BACKDROP_REVEAL_START, BACKDROP_REVEAL_END);
+			if (backdropProgress < 0.999f) {
+				float veilAlpha = 1.0f - backdropProgress;
+				context.fill(0, 0, this.width, this.height, BentoTheme.withAlpha(BentoTheme.LAUNCH_VEIL_BASE, veilAlpha));
+				context.fillGradient(
+					0,
+					0,
+					this.width,
+					this.height,
+					BentoTheme.withAlpha(BentoTheme.LAUNCH_VEIL_FROST_TOP, veilAlpha),
+					BentoTheme.LAUNCH_VEIL_FROST_BOTTOM
+				);
+			}
+		}
 	}
 
 	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		this.renderTopBarChrome(context);
-		this.renderPlayCardChrome(context);
-		this.renderBottomLeftCluster(context);
-		this.renderFooter(context);
+		this.updateRevealAnimation();
+
+		float topBarProgress = this.getGroupProgress(RevealGroup.TOP_BAR);
+		int topBarOffsetY = this.getGroupOffsetY(RevealGroup.TOP_BAR, topBarProgress);
+
+		float playCardProgress = this.getGroupProgress(RevealGroup.PLAY_CARD);
+		int playCardOffsetY = this.getGroupOffsetY(RevealGroup.PLAY_CARD, playCardProgress);
+
+		float profileProgress = this.getGroupProgress(RevealGroup.PROFILE_CLUSTER);
+		int profileOffsetY = this.getGroupOffsetY(RevealGroup.PROFILE_CLUSTER, profileProgress);
+
+		float footerProgress = this.getFooterProgress();
+		int footerOffsetY = this.getFooterOffsetY(footerProgress);
+
+		this.renderTopBarChrome(context, topBarProgress, topBarOffsetY);
+		this.renderPlayCardChrome(context, playCardProgress, playCardOffsetY);
+		this.renderBottomLeftCluster(context, profileProgress, profileOffsetY);
+		this.renderFooter(context, footerProgress, footerOffsetY);
 		super.render(context, mouseX, mouseY, delta);
 	}
 
@@ -523,56 +763,69 @@ public class LoserTitleScreen extends Screen {
 		}
 	}
 
-	private void renderTopBarChrome(DrawContext context) {
-		GlassBackdrop.drawTopStrip(context, this.width, TOP_BAR_HEIGHT);
+	private void renderTopBarChrome(DrawContext context, float alpha, int offsetY) {
+		if (alpha <= 0.01f) {
+			return;
+		}
+		GlassBackdrop.drawTopStrip(context, this.width, TOP_BAR_HEIGHT, alpha);
 
-		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		MenuFonts.drawBold(context, this.textRenderer, "LOSER MENU", this.margin, textY, BentoTheme.TEXT_PRIMARY);
+		int textY = (TOP_BAR_HEIGHT - this.textRenderer.fontHeight) / 2 + 1 + offsetY;
+		MenuFonts.drawBold(context, this.textRenderer, BRAND_TITLE, this.margin, textY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
 	}
 
-	private void renderPlayCardChrome(DrawContext context) {
+	private void renderPlayCardChrome(DrawContext context, float alpha, int offsetY) {
+		if (alpha <= 0.01f) {
+			return;
+		}
 		int pad = this.getCardPadding();
+		int cardY = this.playCardY + offsetY;
+		int trackY = this.switchTrackY + offsetY;
+		int iconRowY = this.previewRowY + offsetY;
+		int cardFooterY = this.footerRowY + offsetY;
+
 		GlassBackdrop.drawFrostedPanel(
 			context,
 			this.playCardX,
-			this.playCardY,
+			cardY,
 			this.playCardWidth,
 			this.playCardHeight,
 			PANEL_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
 			BentoTheme.SPECULAR_TOP,
-			false
+			false,
+			alpha
 		);
 
 		// Segmented switcher recessed track (borderless for cleaner nesting)
 		GlassBackdrop.fillRoundedRect(
 			context,
 			this.switchTrackX,
-			this.switchTrackY,
+			trackY,
 			this.switchTrackWidth,
 			SWITCH_TRACK_HEIGHT,
 			8,
-			BentoTheme.GLASS_SEGMENT_TRACK
+			BentoTheme.withAlpha(BentoTheme.GLASS_SEGMENT_TRACK, alpha)
 		);
 
 		// Clean borderless preview icon tile
 		GlassBackdrop.fillRoundedRect(
 			context,
 			this.previewIconX,
-			this.previewRowY,
+			iconRowY,
 			PREVIEW_ICON_SIZE,
 			PREVIEW_ICON_SIZE,
 			10,
-			BentoTheme.PREVIEW_ICON_BG
+			BentoTheme.withAlpha(BentoTheme.PREVIEW_ICON_BG, alpha)
 		);
 
 		int iconCx = this.previewIconX + PREVIEW_ICON_SIZE / 2;
-		int iconCy = this.previewRowY + PREVIEW_ICON_SIZE / 2;
+		int iconCy = iconRowY + PREVIEW_ICON_SIZE / 2;
+		int iconColor = BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha);
 		if (this.playMode == PlayMode.SINGLEPLAYER) {
-			BentoTheme.drawWorldIcon(context, iconCx, iconCy, BentoTheme.TEXT_PRIMARY);
+			BentoTheme.drawWorldIcon(context, iconCx, iconCy, iconColor);
 		} else {
-			BentoTheme.drawGlobeIcon(context, iconCx, iconCy, BentoTheme.TEXT_PRIMARY);
+			BentoTheme.drawGlobeIcon(context, iconCx, iconCy, iconColor);
 		}
 
 		// Status copy vertically centered beside the icon tile
@@ -592,17 +845,20 @@ public class LoserTitleScreen extends Screen {
 		String trimmedSubtitle = MenuFonts.trimToWidth(this.textRenderer, statusSubtitle, maxCopyWidth);
 
 		int copyHeight = this.textRenderer.fontHeight * 2 + 3;
-		int copyY = this.previewRowY + (PREVIEW_ICON_SIZE - copyHeight) / 2 + 1;
-		MenuFonts.drawBold(context, this.textRenderer, trimmedTitle, this.previewTextX, copyY, BentoTheme.TEXT_PRIMARY);
-		MenuFonts.draw(context, this.textRenderer, trimmedSubtitle, this.previewTextX, copyY + this.textRenderer.fontHeight + 3, BentoTheme.TEXT_MUTED);
+		int copyY = iconRowY + (PREVIEW_ICON_SIZE - copyHeight) / 2 + 1;
+		MenuFonts.drawBold(context, this.textRenderer, trimmedTitle, this.previewTextX, copyY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
+		MenuFonts.draw(context, this.textRenderer, trimmedSubtitle, this.previewTextX, copyY + this.textRenderer.fontHeight + 3, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 
 		// Compact card footer count label (left-aligned with All worlds/servers ghost button)
 		String countLabel = count + " saved";
-		int countY = this.footerRowY + (FOOTER_BTN_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
-		MenuFonts.draw(context, this.textRenderer, countLabel, this.playCardX + pad, countY, BentoTheme.TEXT_MUTED);
+		int countY = cardFooterY + (FOOTER_BTN_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
+		MenuFonts.draw(context, this.textRenderer, countLabel, this.playCardX + pad, countY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 	}
 
-	private void renderBottomLeftCluster(DrawContext context) {
+	private void renderBottomLeftCluster(DrawContext context, float alpha, int offsetY) {
+		if (alpha <= 0.01f) {
+			return;
+		}
 		Session session = this.client != null ? this.client.getSession() : null;
 		String username = session != null && session.getUsername() != null && !session.getUsername().isBlank()
 			? session.getUsername()
@@ -610,30 +866,35 @@ public class LoserTitleScreen extends Screen {
 		boolean online = isOnlineSession(session);
 		String statusText = online ? "Online · Session" : "Offline · Local";
 
+		int cardY = this.clusterY + offsetY;
+
 		// Single unified frosted card for account summary + optional quick utility controls
 		GlassBackdrop.drawFrostedPanel(
 			context,
 			this.accountCardX,
-			this.clusterY,
+			cardY,
 			this.accountCardWidth,
 			CLUSTER_HEIGHT,
 			CLUSTER_RADIUS,
 			BentoTheme.GLASS_PANEL_BG,
 			BentoTheme.BORDER_PANEL,
 			BentoTheme.SPECULAR_TOP,
-			false
+			false,
+			alpha
 		);
 
 		int avatarX = this.accountCardX + 10;
-		int avatarY = this.clusterY + (CLUSTER_HEIGHT - AVATAR_SIZE) / 2;
-		this.renderAvatar(context, avatarX, avatarY);
+		int avatarY = cardY + (CLUSTER_HEIGHT - AVATAR_SIZE) / 2;
+		if (alpha > 0.05f) {
+			this.renderAvatar(context, avatarX, avatarY, alpha);
+		}
 
 		// Subtle online/offline status dot with card-matched halo
 		int dotSize = 6;
 		int dotX = avatarX + AVATAR_SIZE - dotSize + 1;
 		int dotY = avatarY + AVATAR_SIZE - dotSize + 1;
-		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, 0xCC0C1018);
-		BentoTheme.drawStatusDot(context, dotX, dotY, dotSize, online ? BentoTheme.STATUS_ONLINE : BentoTheme.STATUS_OFFLINE);
+		GlassBackdrop.fillRoundedRect(context, dotX - 1, dotY - 1, dotSize + 2, dotSize + 2, 4, BentoTheme.withAlpha(0xCC0C1018, alpha));
+		BentoTheme.drawStatusDot(context, dotX, dotY, dotSize, BentoTheme.withAlpha(online ? BentoTheme.STATUS_ONLINE : BentoTheme.STATUS_OFFLINE, alpha));
 
 		int textX = avatarX + AVATAR_SIZE + 10;
 		int textRight = this.showUtilityControls ? this.utilityDividerX - 8 : this.accountCardX + this.accountCardWidth - 10;
@@ -642,24 +903,27 @@ public class LoserTitleScreen extends Screen {
 		String trimmedStatus = MenuFonts.trimToWidth(this.textRenderer, statusText, maxTextWidth);
 
 		int blockHeight = this.textRenderer.fontHeight * 2 + 2;
-		int textY = this.clusterY + (CLUSTER_HEIGHT - blockHeight) / 2 + 1;
-		MenuFonts.drawBold(context, this.textRenderer, trimmedName, textX, textY, BentoTheme.TEXT_PRIMARY);
-		MenuFonts.draw(context, this.textRenderer, trimmedStatus, textX, textY + this.textRenderer.fontHeight + 2, BentoTheme.TEXT_MUTED);
+		int textY = cardY + (CLUSTER_HEIGHT - blockHeight) / 2 + 1;
+		MenuFonts.drawBold(context, this.textRenderer, trimmedName, textX, textY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
+		MenuFonts.draw(context, this.textRenderer, trimmedStatus, textX, textY + this.textRenderer.fontHeight + 2, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 
 		if (this.showUtilityControls) {
-			int sepTop = this.clusterY + (CLUSTER_HEIGHT - 18) / 2;
-			context.fill(this.utilityDividerX, sepTop, this.utilityDividerX + 1, sepTop + 18, BentoTheme.DIVIDER_SUBTLE);
+			int sepTop = cardY + (CLUSTER_HEIGHT - 18) / 2;
+			context.fill(this.utilityDividerX, sepTop, this.utilityDividerX + 1, sepTop + 18, BentoTheme.withAlpha(BentoTheme.DIVIDER_SUBTLE, alpha));
 		}
 	}
 
-	private void renderAvatar(DrawContext context, int x, int y) {
-		GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.PREVIEW_ICON_BG);
+	private void renderAvatar(DrawContext context, int x, int y, float alpha) {
+		GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.withAlpha(BentoTheme.PREVIEW_ICON_BG, alpha));
 		boolean drawn = false;
 		if (this.avatarSkinSupplier != null) {
 			try {
 				SkinTextures textures = this.avatarSkinSupplier.get();
 				if (textures != null) {
 					PlayerSkinDrawer.draw(context, textures, x, y, AVATAR_SIZE);
+					if (alpha < 0.99f) {
+						GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.withAlpha(0xFF0C1018, 1.0f - alpha));
+					}
 					drawn = true;
 				}
 			} catch (RuntimeException ignored) {
@@ -668,26 +932,29 @@ public class LoserTitleScreen extends Screen {
 		}
 
 		if (!drawn) {
-			GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.GLASS_CONTROL_HOVER);
+			GlassBackdrop.fillRoundedRect(context, x, y, AVATAR_SIZE, AVATAR_SIZE, 5, BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, alpha));
 		}
 	}
 
-	private void renderFooter(DrawContext context) {
-		GlassBackdrop.drawFooterEdgeGradient(context, this.width, this.height);
+	private void renderFooter(DrawContext context, float alpha, int offsetY) {
+		if (alpha <= 0.01f) {
+			return;
+		}
+		GlassBackdrop.drawFooterEdgeGradient(context, this.width, this.height, alpha);
 
-		String brandText = "LOSER MENU";
 		String versionText = "  ·  Fabric " + SharedConstants.getGameVersion().name();
 		String rightText = "Not affiliated with Mojang AB";
 
-		int brandWidth = MenuFonts.boldWidth(this.textRenderer, brandText);
+		int brandWidth = MenuFonts.boldWidth(this.textRenderer, BRAND_TITLE);
 		int versionWidth = MenuFonts.width(this.textRenderer, versionText);
 		int rightWidth = MenuFonts.width(this.textRenderer, rightText);
+		int y = this.footerY + offsetY;
 
-		MenuFonts.drawBold(context, this.textRenderer, brandText, this.margin, this.footerY, BentoTheme.TEXT_SECONDARY);
-		MenuFonts.draw(context, this.textRenderer, versionText, this.margin + brandWidth, this.footerY, BentoTheme.TEXT_MUTED);
+		MenuFonts.drawBold(context, this.textRenderer, BRAND_TITLE, this.margin, y, BentoTheme.withAlpha(BentoTheme.TEXT_SECONDARY, alpha));
+		MenuFonts.draw(context, this.textRenderer, versionText, this.margin + brandWidth, y, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 
 		if (this.margin + brandWidth + versionWidth + 16 < this.width - this.margin - rightWidth) {
-			MenuFonts.draw(context, this.textRenderer, rightText, this.width - this.margin - rightWidth, this.footerY, BentoTheme.TEXT_MUTED);
+			MenuFonts.draw(context, this.textRenderer, rightText, this.width - this.margin - rightWidth, y, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 		}
 	}
 

@@ -193,6 +193,7 @@ public final class LobbySceneController {
 		private float headYaw;
 		private float headPitch;
 		private float hintAlpha;
+		private float walkInDelay;
 		private float walkInElapsed;
 		private boolean walkInFinished;
 		private boolean dragging;
@@ -211,6 +212,7 @@ public final class LobbySceneController {
 			this.headYaw = 0.0f;
 			this.headPitch = 0.0f;
 			this.hintAlpha = 0.0f;
+			this.walkInDelay = 0.0f;
 			this.walkInElapsed = 0.0f;
 			this.walkInFinished = false;
 			this.dragging = false;
@@ -226,9 +228,22 @@ public final class LobbySceneController {
 			if (this.walkInFinished) {
 				return;
 			}
+			this.walkInDelay = 0.0f;
 			this.walkInElapsed = WALK_IN_DURATION_SEC;
 			this.walkInFinished = true;
 			this.lastInteractTimeMs = System.currentTimeMillis();
+		}
+
+		public void setWalkInDelay(float delaySeconds) {
+			if (this.walkInFinished) {
+				this.walkInDelay = 0.0f;
+				return;
+			}
+			this.walkInDelay = Math.max(0.0f, delaySeconds);
+		}
+
+		public boolean isWalkInStarted() {
+			return this.walkInFinished || this.walkInDelay <= 0.0f;
 		}
 
 		public void update(
@@ -247,9 +262,13 @@ public final class LobbySceneController {
 			this.lastFrameNanos = nowNanos;
 
 			if (!this.walkInFinished) {
-				this.walkInElapsed = Math.min(WALK_IN_DURATION_SEC, this.walkInElapsed + dt);
-				if (this.walkInElapsed >= WALK_IN_DURATION_SEC) {
-					this.finishWalkIn();
+				if (this.walkInDelay > 0.0f) {
+					this.walkInDelay = Math.max(0.0f, this.walkInDelay - dt);
+				} else {
+					this.walkInElapsed = Math.min(WALK_IN_DURATION_SEC, this.walkInElapsed + dt);
+					if (this.walkInElapsed >= WALK_IN_DURATION_SEC) {
+						this.finishWalkIn();
+					}
 				}
 			}
 
@@ -311,6 +330,9 @@ public final class LobbySceneController {
 		public float getWalkInProgress() {
 			if (this.walkInFinished) {
 				return 1.0f;
+			}
+			if (this.walkInDelay > 0.0f) {
+				return 0.0f;
 			}
 			float linear = MathHelper.clamp(this.walkInElapsed / WALK_IN_DURATION_SEC, 0.0f, 1.0f);
 			float inv = 1.0f - linear;

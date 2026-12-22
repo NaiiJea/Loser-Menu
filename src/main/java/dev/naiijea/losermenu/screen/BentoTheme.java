@@ -23,6 +23,11 @@ public final class BentoTheme {
 	// Transparent floating top bar & soft bottom edge gradient
 	public static final int FOOTER_EDGE_GRADIENT = 0x5605070C;
 
+	// Monochrome/frosted startup launch veil
+	public static final int LAUNCH_VEIL_BASE = 0xFF07090E;
+	public static final int LAUNCH_VEIL_FROST_TOP = 0x18FFFFFF;
+	public static final int LAUNCH_VEIL_FROST_BOTTOM = 0x00FFFFFF;
+
 	// Soft translucent frosted-glass surfaces
 	public static final int GLASS_PANEL_BG = 0x620C1018;
 	public static final int GLASS_PILL_BG = 0x520C1018;
@@ -119,19 +124,27 @@ public final class BentoTheme {
 	}
 
 	public static void drawTopStrip(DrawContext context, int width, int height) {
-		if (width <= 0 || height <= 0) {
+		drawTopStrip(context, width, height, 1.0f);
+	}
+
+	public static void drawTopStrip(DrawContext context, int width, int height, float alpha) {
+		if (width <= 0 || height <= 0 || alpha <= 0.01f) {
 			return;
 		}
 		int fadeHeight = Math.max(height + 24, 60);
-		context.fillGradient(0, 0, width, fadeHeight, TOP_FADE_START, SCRIM_CLEAR);
+		context.fillGradient(0, 0, width, fadeHeight, withAlpha(TOP_FADE_START, alpha), SCRIM_CLEAR);
 	}
 
 	public static void drawFooterEdgeGradient(DrawContext context, int width, int height) {
-		if (width <= 0 || height <= 0) {
+		drawFooterEdgeGradient(context, width, height, 1.0f);
+	}
+
+	public static void drawFooterEdgeGradient(DrawContext context, int width, int height, float alpha) {
+		if (width <= 0 || height <= 0 || alpha <= 0.01f) {
 			return;
 		}
 		int topY = Math.max(0, height - 46);
-		context.fillGradient(0, topY, width, height, SCRIM_CLEAR, FOOTER_EDGE_GRADIENT);
+		context.fillGradient(0, topY, width, height, SCRIM_CLEAR, withAlpha(FOOTER_EDGE_GRADIENT, alpha));
 	}
 
 	public static int lerpColor(int colorA, int colorB, float t) {
@@ -165,10 +178,29 @@ public final class BentoTheme {
 		int specularColor,
 		boolean focused
 	) {
+		drawGlassPanel(context, x, y, width, height, radius, bgColor, borderColor, specularColor, focused, 1.0f);
+	}
+
+	public static void drawGlassPanel(
+		DrawContext context,
+		int x,
+		int y,
+		int width,
+		int height,
+		int radius,
+		int bgColor,
+		int borderColor,
+		int specularColor,
+		boolean focused,
+		float alpha
+	) {
+		if (alpha <= 0.01f) {
+			return;
+		}
 		int clampedRadius = clampRadius(width, height, radius);
 
-		drawSoftShadow(context, x, y, width, height, clampedRadius);
-		fillRoundedRect(context, x, y, width, height, clampedRadius, bgColor);
+		drawSoftShadow(context, x, y, width, height, clampedRadius, alpha);
+		fillRoundedRect(context, x, y, width, height, clampedRadius, withAlpha(bgColor, alpha));
 
 		// Subtle frosted sheen clipped smoothly to the panel's rounded corners
 		SdfRenderer.fillRoundedRectGradient(
@@ -178,11 +210,11 @@ public final class BentoTheme {
 			width,
 			height,
 			clampedRadius,
-			GLASS_SHEEN_TOP,
+			withAlpha(GLASS_SHEEN_TOP, alpha),
 			GLASS_SHEEN_BOTTOM
 		);
 
-		drawRoundedBorder(context, x, y, width, height, clampedRadius, borderColor);
+		drawRoundedBorder(context, x, y, width, height, clampedRadius, withAlpha(borderColor, alpha));
 
 		if (focused) {
 			drawRoundedBorder(
@@ -193,7 +225,7 @@ public final class BentoTheme {
 				height + 4,
 				clampedRadius + 2,
 				SdfRenderer.focusBorderThickness(),
-				BORDER_FOCUS
+				withAlpha(BORDER_FOCUS, alpha)
 			);
 		}
 	}
@@ -274,7 +306,14 @@ public final class BentoTheme {
 	}
 
 	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius) {
-		SdfRenderer.drawSoftShadow(context, x, y + 2, width, height, radius, 8.0f, 0x38000000);
+		drawSoftShadow(context, x, y, width, height, radius, 1.0f);
+	}
+
+	public static void drawSoftShadow(DrawContext context, int x, int y, int width, int height, int radius, float alpha) {
+		if (alpha <= 0.01f) {
+			return;
+		}
+		SdfRenderer.drawSoftShadow(context, x, y + 2, width, height, radius, 8.0f, withAlpha(0x38000000, alpha));
 	}
 
 	public static void fillRoundedRect(DrawContext context, int x, int y, int width, int height, int radius, int color) {

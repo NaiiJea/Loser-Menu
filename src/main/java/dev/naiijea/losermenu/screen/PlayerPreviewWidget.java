@@ -46,6 +46,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 	private final LobbySceneController.PlayerPreviewState previewState;
 
 	private boolean renderFailed;
+	private float revealAlpha = 1.0f;
 
 	public PlayerPreviewWidget(int x, int y, int width, int height, MinecraftClient client) {
 		this(x, y, width, height, client, new LobbySceneController.PlayerPreviewState());
@@ -150,6 +151,10 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		}
 	}
 
+	public void setRevealAlpha(float revealAlpha) {
+		this.revealAlpha = Math.max(0.0f, Math.min(1.0f, revealAlpha));
+	}
+
 	@Override
 	protected void renderWidget(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
 		int x = this.getX();
@@ -165,18 +170,22 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		int screenH = (client != null && client.currentScreen != null) ? client.currentScreen.height : 0;
 		this.previewState.update(this.isHovered(), mouseX, mouseY, x, y, width, height, screenW, screenH);
 
+		if (this.revealAlpha <= 0.01f) {
+			return;
+		}
+
 		// Subtle frosted nameplate above the model stage
 		int modelTop = y + (height >= 96 ? NAMEPLATE_SPACE : 0);
 		if (height >= 96 && client != null) {
-			this.renderNameplate(context, client.textRenderer, x, y, width);
+			this.renderNameplate(context, client.textRenderer, x, y, width, this.revealAlpha);
 		}
 
 		// Subtle pedestal shadow grounded beneath the player's feet (settles cleanly during walk-in)
 		int availableModelHeight = Math.max(24, (y + height) - modelTop);
 		float walkScale = this.previewState.getWalkInScale();
-		float shadowAlpha = this.previewState.isWalkInFinished()
+		float shadowAlpha = (this.previewState.isWalkInFinished()
 			? 1.0f
-			: (0.72f + 0.28f * this.previewState.getWalkInProgress());
+			: (0.72f + 0.28f * this.previewState.getWalkInProgress())) * this.revealAlpha;
 		int baseShadowWidth = Math.min(width - 12, Math.max(42, (int) (availableModelHeight * 0.40f)));
 		int shadowWidth = Math.max(24, Math.round(baseShadowWidth * walkScale));
 		int shadowHeight = Math.max(5, Math.min(8, availableModelHeight / 22));
@@ -203,8 +212,9 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			BentoTheme.withAlpha(0x3E000000, shadowAlpha)
 		);
 
+		boolean showModel = this.previewState.isWalkInStarted() && this.revealAlpha > 0.08f;
 		boolean rendered = false;
-		if (this.modelsReady && !this.renderFailed) {
+		if (showModel && this.modelsReady && !this.renderFailed) {
 			try {
 				SkinTextures textures = this.skinSupplier.get();
 				if (textures != null && textures.body() != null) {
@@ -247,11 +257,11 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			}
 		}
 
-		if (!rendered) {
+		if (showModel && !rendered) {
 			this.renderFallbackSilhouette(context, x, modelTop, width, availableModelHeight);
 		}
 
-		float hintAlpha = this.previewState.getHintAlpha();
+		float hintAlpha = this.previewState.getHintAlpha() * this.revealAlpha;
 		if (hintAlpha > 0.03f && client != null) {
 			TextRenderer textRenderer = client.textRenderer;
 			String hint = "Drag to rotate";
@@ -262,7 +272,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		}
 	}
 
-	private void renderNameplate(DrawContext context, TextRenderer textRenderer, int x, int y, int width) {
+	private void renderNameplate(DrawContext context, TextRenderer textRenderer, int x, int y, int width, float alpha) {
 		String tag = "  You";
 		int tagWidth = MenuFonts.width(textRenderer, tag);
 		int padX = 8;
@@ -274,14 +284,14 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		int pillX = x + (width - pillWidth) / 2;
 		int pillY = y + 1;
 
-		GlassBackdrop.fillRoundedRect(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.NAMEPLATE_BG);
-		GlassBackdrop.drawRoundedBorder(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.BORDER_PILL);
+		GlassBackdrop.fillRoundedRect(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.withAlpha(BentoTheme.NAMEPLATE_BG, alpha));
+		GlassBackdrop.drawRoundedBorder(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.withAlpha(BentoTheme.BORDER_PILL, alpha));
 
 		int textY = pillY + (NAMEPLATE_HEIGHT - textRenderer.fontHeight) / 2 + 1;
 		int textX = pillX + padX;
-		MenuFonts.drawBold(context, textRenderer, name, textX, textY, BentoTheme.TEXT_PRIMARY);
+		MenuFonts.drawBold(context, textRenderer, name, textX, textY, BentoTheme.withAlpha(BentoTheme.TEXT_PRIMARY, alpha));
 		if (textX + nameWidth + tagWidth <= pillX + pillWidth - 4) {
-			MenuFonts.draw(context, textRenderer, tag, textX + nameWidth, textY, BentoTheme.TEXT_MUTED);
+			MenuFonts.draw(context, textRenderer, tag, textX + nameWidth, textY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, alpha));
 		}
 	}
 

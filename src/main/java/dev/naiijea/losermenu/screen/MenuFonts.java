@@ -71,22 +71,37 @@ public final class MenuFonts {
 	}
 
 	public static void draw(DrawContext context, TextRenderer textRenderer, String text, int x, int y, int color) {
+		if (((color >>> 24) & 0xFF) < 4) {
+			return;
+		}
 		context.drawText(textRenderer, sans(text), x, y, color, false);
 	}
 
 	public static void draw(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color) {
+		if (((color >>> 24) & 0xFF) < 4) {
+			return;
+		}
 		context.drawText(textRenderer, sans(text), x, y, color, false);
 	}
 
 	public static void drawBold(DrawContext context, TextRenderer textRenderer, String text, int x, int y, int color) {
+		if (((color >>> 24) & 0xFF) < 4) {
+			return;
+		}
 		context.drawText(textRenderer, sansBold(text), x, y, color, false);
 	}
 
 	public static void drawBold(DrawContext context, TextRenderer textRenderer, Text text, int x, int y, int color) {
+		if (((color >>> 24) & 0xFF) < 4) {
+			return;
+		}
 		context.drawText(textRenderer, sansBold(text), x, y, color, false);
 	}
 
 	public static void drawCentered(DrawContext context, TextRenderer textRenderer, Text text, int centerX, int y, int color) {
+		if (((color >>> 24) & 0xFF) < 4) {
+			return;
+		}
 		Text styled = sans(text);
 		int textWidth = textRenderer.getWidth(styled);
 		context.drawText(textRenderer, styled, centerX - textWidth / 2, y, color, false);
