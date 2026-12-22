@@ -1,0 +1,256 @@
+package dev.naiijea.losermenu.screen;
+
+import com.mojang.authlib.GameProfile;
+import dev.naiijea.losermenu.LoserMenuClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.navigation.GuiNavigation;
+import net.minecraft.client.gui.navigation.GuiNavigationPath;
+import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.render.entity.model.EntityModelLayer;
+import net.minecraft.client.render.entity.model.EntityModelLayers;
+import net.minecraft.client.render.entity.model.LoadedEntityModels;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.sound.SoundManager;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.entity.player.PlayerSkinType;
+import net.minecraft.entity.player.SkinTextures;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.jetbrains.annotations.Nullable;
+
+import java.lang.reflect.Field;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Interactive, gently rotating 3D player model stage rendered directly via
+ * Minecraft's GUI player skin pipeline, with safe fallbacks when offline or
+ * when entity models/skins are unavailable.
+ */
+public class PlayerPreviewWidget extends ClickableWidget {
+	private static final float DEFAULT_X_ROTATION = -6.0f;
+	private static final float DEFAULT_Y_ROTATION = -24.0f;
+	private static final float IDLE_ROTATION_SPEED = 0.45f;
+	private static final float RESUME_DELAY_MS = 1500.0f;
+	private static final float MODEL_PIVOT_OFFSET = -1.0625f;
+
+	private final @Nullable PlayerEntityModel wideModel;
+	private final @Nullable PlayerEntityModel slimModel;
+	private final Supplier<SkinTextures> skinSupplier;
+	private final boolean modelsReady;
+
+	private float xRotation = DEFAULT_X_ROTATION;
+	private float yRotation = DEFAULT_Y_ROTATION;
+	private boolean dragging;
+	private long lastInteractTimeMs;
+	private boolean renderFailed;
+
+	public PlayerPreviewWidget(int x, int y, int width, int height, MinecraftClient client) {
+		super(x, y, width, height, ScreenTexts.EMPTY);
+
+		PlayerEntityModel wide = null;
+		PlayerEntityModel slim = null;
+		boolean ready = false;
+		try {
+			LoadedEntityModels models = client.getLoadedEntityModels();
+			if (models != null) {
+				wide = new PlayerEntityModel(models.getModelPart(EntityModelLayers.PLAYER), false);
+				EntityModelLayer slimLayer = resolveSlimPlayerLayer();
+				slim = new PlayerEntityModel(models.getModelPart(slimLayer), true);
+				ready = true;
+			}
+		} catch (RuntimeException e) {
+			LoserMenuClient.LOGGER.warn("Failed to initialize player preview models; falling back to placeholder.", e);
+		}
+
+		this.wideModel = wide;
+		this.slimModel = slim;
+		this.modelsReady = ready;
+		this.skinSupplier = createSafeSkinSupplier(client);
+	}
+
+	private static EntityModelLayer resolveSlimPlayerLayer() {
+		// Yarn 1.21.11+build.6 has two fields named PLAYER_SLIM in EntityModelLayers
+		// (EntityModelLayer and EquipmentModelData<EntityModelLayer>), so pick the layer by type.
+		for (Field field : EntityModelLayers.class.getFields()) {
+			if ("PLAYER_SLIM".equals(field.getName()) && field.getType() == EntityModelLayer.class) {
+				try {
+					Object value = field.get(null);
+					if (value instanceof EntityModelLayer layer) {
+						return layer;
+					}
+				} catch (IllegalAccessException ignored) {
+					// Fall back to standard player layer below
+				}
+			}
+		}
+		return EntityModelLayers.PLAYER;
+	}
+
+	private static Supplier<SkinTextures> createSafeSkinSupplier(MinecraftClient client) {
+		try {
+			GameProfile profile = client.getGameProfile();
+			if (profile != null && client.getSkinProvider() != null) {
+				Supplier<SkinTextures> providerSupplier = client.getSkinProvider().supplySkinTextures(profile, false);
+				return () -> {
+					try {
+						SkinTextures textures = providerSupplier.get();
+						if (textures != null) {
+							return textures;
+						}
+					} catch (RuntimeException ignored) {
+						// Fall through to deterministic default skin
+					}
+					return safeDefaultSkin(profile);
+				};
+			}
+			return () -> safeDefaultSkin(profile);
+		} catch (RuntimeException e) {
+			LoserMenuClient.LOGGER.warn("Failed to acquire session skin supplier; using default skin.", e);
+			return DefaultSkinHelper::getSteve;
+		}
+	}
+
+	private static SkinTextures safeDefaultSkin(@Nullable GameProfile profile) {
+		try {
+			if (profile != null) {
+				return DefaultSkinHelper.getSkinTextures(profile);
+			}
+			UUID fallbackUuid = new UUID(0L, 0L);
+			return DefaultSkinHelper.getSkinTextures(fallbackUuid);
+		} catch (RuntimeException ignored) {
+			return DefaultSkinHelper.getSteve();
+		}
+	}
+
+	@Override
+	protected void renderWidget(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+		int x = this.getX();
+		int y = this.getY();
+		int width = this.getWidth();
+		int height = this.getHeight();
+		if (width <= 8 || height <= 8) {
+			return;
+		}
+
+		long now = System.currentTimeMillis();
+		if (!this.dragging && (now - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
+			this.yRotation = (this.yRotation + IDLE_ROTATION_SPEED * deltaTicks) % 360.0f;
+		}
+
+		// Subtle pedestal shadow underneath the player's feet
+		int shadowWidth = Math.min(width - 12, Math.max(44, (int) (height * 0.42f)));
+		int shadowHeight = Math.max(6, Math.min(10, height / 18));
+		int shadowX = x + (width - shadowWidth) / 2;
+		int shadowY = y + height - shadowHeight - 10;
+		BentoTheme.fillRoundedRect(context, shadowX - 4, shadowY - 1, shadowWidth + 8, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
+		BentoTheme.fillRoundedRect(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight / 2, BentoTheme.STAGE_SHADOW_INNER);
+
+		boolean rendered = false;
+		if (this.modelsReady && !this.renderFailed) {
+			try {
+				SkinTextures textures = this.skinSupplier.get();
+				if (textures != null && textures.body() != null) {
+					Identifier texturePath = textures.body().texturePath();
+					PlayerEntityModel model = textures.model() == PlayerSkinType.SLIM ? this.slimModel : this.wideModel;
+					if (model != null && texturePath != null) {
+						float scale = 0.90f * height / 2.125f;
+						context.addPlayerSkin(
+							model,
+							texturePath,
+							scale,
+							this.xRotation,
+							this.yRotation,
+							MODEL_PIVOT_OFFSET,
+							x,
+							y,
+							x + width,
+							y + height - 6
+						);
+						rendered = true;
+					}
+				}
+			} catch (RuntimeException e) {
+				this.renderFailed = true;
+				LoserMenuClient.LOGGER.warn("Failed to render 3D player preview; disabling preview model.", e);
+			}
+		}
+
+		if (!rendered) {
+			this.renderFallbackSilhouette(context, x, y, width, height);
+		}
+
+		if (this.isHovered() || this.dragging) {
+			TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+			String hint = "Drag to rotate";
+			int hintWidth = textRenderer.getWidth(hint);
+			int hintX = x + (width - hintWidth) / 2;
+			int hintY = y + height - textRenderer.fontHeight;
+			context.drawText(textRenderer, hint, hintX, hintY, BentoTheme.TEXT_MUTED, false);
+		}
+	}
+
+	private void renderFallbackSilhouette(DrawContext context, int x, int y, int width, int height) {
+		int cardWidth = Math.min(width - 20, 64);
+		int cardHeight = Math.min(height - 28, 96);
+		if (cardWidth <= 12 || cardHeight <= 12) {
+			return;
+		}
+		int cardX = x + (width - cardWidth) / 2;
+		int cardY = y + (height - cardHeight) / 2;
+		BentoTheme.fillRoundedRect(context, cardX, cardY, cardWidth, cardHeight, 8, BentoTheme.GLASS_PANEL_BG);
+		BentoTheme.drawRoundedBorder(context, cardX, cardY, cardWidth, cardHeight, 8, BentoTheme.BORDER_SUBTLE);
+
+		int headSize = Math.max(12, cardWidth / 3);
+		int headX = x + (width - headSize) / 2;
+		int headY = cardY + cardHeight / 4;
+		BentoTheme.fillRoundedRect(context, headX, headY, headSize, headSize, 3, BentoTheme.GLASS_CONTROL_HOVER);
+
+		int bodyW = Math.max(16, cardWidth / 2);
+		int bodyH = Math.max(18, cardHeight / 3);
+		int bodyX = x + (width - bodyW) / 2;
+		int bodyY = headY + headSize + 4;
+		BentoTheme.fillRoundedRect(context, bodyX, bodyY, bodyW, bodyH, 3, BentoTheme.GLASS_CONTROL_HOVER);
+	}
+
+	@Override
+	public void onClick(Click click, boolean doubled) {
+		this.dragging = true;
+		this.lastInteractTimeMs = System.currentTimeMillis();
+	}
+
+	@Override
+	public void onRelease(Click click) {
+		this.dragging = false;
+		this.lastInteractTimeMs = System.currentTimeMillis();
+	}
+
+	@Override
+	protected void onDrag(Click click, double deltaX, double deltaY) {
+		this.dragging = true;
+		this.lastInteractTimeMs = System.currentTimeMillis();
+		this.yRotation += (float) deltaX * 2.2f;
+		this.xRotation = MathHelper.clamp(this.xRotation - (float) deltaY * 2.0f, -35.0f, 35.0f);
+	}
+
+	@Override
+	public void playDownSound(SoundManager soundManager) {
+		// Silent drag stage
+	}
+
+	@Override
+	protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+		// Decorative / pointer-interactive preview
+	}
+
+	@Override
+	public @Nullable GuiNavigationPath getNavigationPath(GuiNavigation navigation) {
+		// Skip preview viewport during keyboard tab/arrow navigation
+		return null;
+	}
+}
