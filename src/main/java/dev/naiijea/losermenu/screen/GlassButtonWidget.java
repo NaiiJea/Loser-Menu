@@ -11,7 +11,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Interactive frosted-glass button supporting airy navigation tabs, segmented switchers,
- * monochrome pill CTAs with hover glow/lift, and minimal icon-style quit actions.
+ * monochrome pill CTAs with hover glow/lift, and minimal icon-style quit actions,
+ * all driven by smooth frame-rate-independent hover, focus, and selection transitions.
  */
 public class GlassButtonWidget extends PressableWidget {
 	public enum Variant {
@@ -21,11 +22,19 @@ public class GlassButtonWidget extends PressableWidget {
 		DANGER_COMPACT
 	}
 
+	private static final float HOVER_RESPONSE = 12.0f;
+	private static final float SELECT_RESPONSE = 10.0f;
+	private static final float FOCUS_RESPONSE = 14.0f;
+
 	private final Variant variant;
 	private final Runnable onPressAction;
 	private @Nullable String trailingHint;
 	private boolean selected;
+
 	private float hoverProgress;
+	private float selectProgress;
+	private float focusProgress;
+	private long lastFrameNanos;
 
 	public GlassButtonWidget(
 		int x,
@@ -41,8 +50,10 @@ public class GlassButtonWidget extends PressableWidget {
 		super(x, y, width, height, label);
 		this.variant = variant;
 		this.selected = selected;
+		this.selectProgress = selected ? 1.0f : 0.0f;
 		this.trailingHint = trailingHint;
 		this.onPressAction = onPressAction;
+		this.lastFrameNanos = System.nanoTime();
 	}
 
 	public void setSelected(boolean selected) {
@@ -64,13 +75,17 @@ public class GlassButtonWidget extends PressableWidget {
 
 	@Override
 	protected void drawIcon(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-		boolean active = this.isHovered() || this.isFocused();
-		float step = Math.max(0.06f, Math.min(0.45f, deltaTicks * 0.35f));
-		if (active) {
-			this.hoverProgress = Math.min(1.0f, this.hoverProgress + step);
-		} else {
-			this.hoverProgress = Math.max(0.0f, this.hoverProgress - step);
-		}
+		long now = System.nanoTime();
+		float dt = Math.max(0.001f, Math.min(0.05f, (now - this.lastFrameNanos) / 1_000_000_000.0f));
+		this.lastFrameNanos = now;
+
+		float hoverTarget = (this.isHovered() || this.isFocused()) ? 1.0f : 0.0f;
+		float selectTarget = this.selected ? 1.0f : 0.0f;
+		float focusTarget = this.isFocused() ? 1.0f : 0.0f;
+
+		this.hoverProgress = approach(this.hoverProgress, hoverTarget, HOVER_RESPONSE, dt);
+		this.selectProgress = approach(this.selectProgress, selectTarget, SELECT_RESPONSE, dt);
+		this.focusProgress = approach(this.focusProgress, focusTarget, FOCUS_RESPONSE, dt);
 
 		int x = this.getX();
 		int y = this.getY();
@@ -86,54 +101,93 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 	}
 
+	private static float approach(float current, float target, float speed, float dt) {
+		float blend = 1.0f - (float) Math.exp(-speed * dt);
+		float next = current + (target - current) * blend;
+		return Math.abs(target - next) < 0.002f ? target : next;
+	}
+
 	private void drawNavTab(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
 		int radius = Math.min(6, height / 2);
-		int bgColor = BentoTheme.lerpColor(0x00161C28, BentoTheme.GLASS_CONTROL_HOVER, this.hoverProgress);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_HOVER, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
 			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
-		if (this.isFocused()) {
-			BentoTheme.drawRoundedBorder(context, x - 1, y - 1, width + 2, height + 2, radius + 1, BentoTheme.BORDER_FOCUS);
+		if (this.focusProgress > 0.01f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
 		}
 
-		int textIdle = this.selected ? BentoTheme.TEXT_PRIMARY : BentoTheme.TEXT_MUTED;
+		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
 		int textColor = BentoTheme.lerpColor(textIdle, BentoTheme.TEXT_HOVER, this.hoverProgress);
 		int textWidth = textRenderer.getWidth(this.getMessage());
 		int textX = x + (width - textWidth) / 2;
 		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
 		context.drawText(textRenderer, this.getMessage(), textX, textY, textColor, false);
 
-		if (this.selected) {
-			int barWidth = Math.max(10, Math.min(width - 14, textWidth - 2));
+		float indicatorVisibility = Math.max(this.selectProgress, this.hoverProgress * 0.35f);
+		if (indicatorVisibility > 0.02f) {
+			int maxBarWidth = Math.max(10, Math.min(width - 14, textWidth - 2));
+			float widthFactor = Math.max(0.45f, this.selectProgress * 0.55f + 0.45f);
+			int barWidth = Math.max(6, Math.round(maxBarWidth * Math.min(1.0f, widthFactor + this.hoverProgress * 0.15f)));
 			int barX = x + (width - barWidth) / 2;
 			int barY = y + height - 2;
-			context.fill(barX, barY, barX + barWidth, barY + 1, BentoTheme.NAV_INDICATOR);
+			context.fill(barX, barY, barX + barWidth, barY + 1, BentoTheme.withAlpha(BentoTheme.NAV_INDICATOR, indicatorVisibility));
 		}
 	}
 
 	private void drawSegment(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
 		int radius = Math.min(6, height / 2);
-		int idleBg = this.selected ? BentoTheme.GLASS_SEGMENT_ACTIVE : 0x00FFFFFF;
-		int hoverBg = this.selected ? 0x2EFFFFFF : BentoTheme.GLASS_CONTROL_BG;
-		int bgColor = BentoTheme.lerpColor(idleBg, hoverBg, this.hoverProgress);
+		int unselectedBg = BentoTheme.withAlpha(BentoTheme.GLASS_CONTROL_BG, this.hoverProgress);
+		int selectedBg = BentoTheme.lerpColor(BentoTheme.GLASS_SEGMENT_ACTIVE, 0x30FFFFFF, this.hoverProgress);
+		int bgColor = BentoTheme.lerpColor(unselectedBg, selectedBg, this.selectProgress);
 		if ((bgColor >>> 24) > 0) {
 			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
-		if (this.selected) {
-			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, BentoTheme.BORDER_SEGMENT);
+		if (this.selectProgress > 0.01f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x,
+				y,
+				width,
+				height,
+				radius,
+				BentoTheme.withAlpha(BentoTheme.BORDER_SEGMENT, this.selectProgress)
+			);
 			if (width > radius * 2 + 2) {
-				context.fill(x + radius, y + 1, x + width - radius, y + 2, BentoTheme.SPECULAR_TOP);
+				context.fill(
+					x + radius,
+					y + 1,
+					x + width - radius,
+					y + 2,
+					BentoTheme.withAlpha(BentoTheme.SPECULAR_TOP, this.selectProgress)
+				);
 			}
 		}
 
-		if (this.isFocused()) {
-			BentoTheme.drawRoundedBorder(context, x - 1, y - 1, width + 2, height + 2, radius + 1, BentoTheme.BORDER_FOCUS);
+		if (this.focusProgress > 0.01f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
 		}
 
-		int textIdle = this.selected ? BentoTheme.TEXT_PRIMARY : BentoTheme.TEXT_MUTED;
-		int textActive = this.selected ? BentoTheme.TEXT_HOVER : BentoTheme.TEXT_SECONDARY;
+		int textIdle = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.TEXT_PRIMARY, this.selectProgress);
+		int textActive = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, this.selectProgress);
 		int textColor = BentoTheme.lerpColor(textIdle, textActive, this.hoverProgress);
 		int textWidth = textRenderer.getWidth(this.getMessage());
 		int textX = x + (width - textWidth) / 2;
@@ -150,7 +204,7 @@ public class GlassButtonWidget extends PressableWidget {
 		int borderColor = BentoTheme.lerpColor(BentoTheme.CTA_BORDER_IDLE, BentoTheme.CTA_BORDER_HOVER, this.hoverProgress);
 
 		BentoTheme.drawSoftShadow(context, x, drawY + 1, width, height, radius);
-		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, this.hoverProgress);
+		BentoTheme.drawSoftGlow(context, x, drawY, width, height, radius, Math.max(this.hoverProgress, this.focusProgress * 0.65f));
 		BentoTheme.fillRoundedRect(context, x, drawY, width, height, radius, bgColor);
 
 		// Subtle glass sheen across upper half of the pill
@@ -168,8 +222,16 @@ public class GlassButtonWidget extends PressableWidget {
 		}
 
 		BentoTheme.drawRoundedBorder(context, x, drawY, width, height, radius, borderColor);
-		if (this.isFocused()) {
-			BentoTheme.drawRoundedBorder(context, x - 2, drawY - 2, width + 4, height + 4, radius + 2, BentoTheme.BORDER_FOCUS);
+		if (this.focusProgress > 0.01f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x - 2,
+				drawY - 2,
+				width + 4,
+				height + 4,
+				radius + 2,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
 		}
 
 		int textY = drawY + (height - textRenderer.fontHeight) / 2 + 1;
@@ -189,18 +251,33 @@ public class GlassButtonWidget extends PressableWidget {
 
 	private void drawDangerCompact(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
 		int radius = Math.min(height / 2, 6);
-		int bgColor = BentoTheme.lerpColor(0x00000000, BentoTheme.DANGER_BG_HOVER, this.hoverProgress);
+		int bgColor = BentoTheme.withAlpha(BentoTheme.DANGER_BG_HOVER, this.hoverProgress);
 		if ((bgColor >>> 24) > 0) {
 			BentoTheme.fillRoundedRect(context, x, y, width, height, radius, bgColor);
 		}
 
-		if (this.hoverProgress > 0.05f) {
-			int borderColor = BentoTheme.lerpColor(0x00FFFFFF, BentoTheme.DANGER_BORDER_HOVER, this.hoverProgress);
-			BentoTheme.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+		if (this.hoverProgress > 0.02f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x,
+				y,
+				width,
+				height,
+				radius,
+				BentoTheme.withAlpha(BentoTheme.DANGER_BORDER_HOVER, this.hoverProgress)
+			);
 		}
 
-		if (this.isFocused()) {
-			BentoTheme.drawRoundedBorder(context, x - 1, y - 1, width + 2, height + 2, radius + 1, BentoTheme.BORDER_FOCUS);
+		if (this.focusProgress > 0.01f) {
+			BentoTheme.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
 		}
 
 		int iconColor = BentoTheme.lerpColor(BentoTheme.TEXT_MUTED, BentoTheme.DANGER_ICON_HOVER, this.hoverProgress);

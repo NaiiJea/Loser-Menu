@@ -205,18 +205,18 @@ public class LoserTitleScreen extends Screen {
 		this.statusPillX = this.margin;
 		this.statusPillY = this.playCardY + PLAY_CARD_HEIGHT - STATUS_PILL_HEIGHT;
 
-		// Right / center-right 3D player model stage
-		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 12;
+		// Right / center-right 3D player model stage grounded above the Play card
+		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 16;
 		int stageX;
 		int stageY;
 		int stageWidth;
 		int stageHeight;
 
-		if (availableAboveCard >= 110) {
-			stageHeight = Math.min(185, availableAboveCard);
-			stageWidth = Math.min(170, Math.max(110, (int) (stageHeight * 0.85f)));
+		if (availableAboveCard >= 84) {
+			stageHeight = Math.min(196, availableAboveCard);
+			stageWidth = Math.min(this.playCardWidth, Math.max(96, (int) (stageHeight * 0.90f)));
 			stageX = this.playCardX + (this.playCardWidth - stageWidth) / 2;
-			stageY = this.playCardY - 8 - stageHeight;
+			stageY = this.playCardY - 6 - stageHeight;
 		} else {
 			int availableHeight = Math.max(90, this.statusPillY - TOP_BAR_HEIGHT - 10);
 			stageHeight = Math.min(144, availableHeight);

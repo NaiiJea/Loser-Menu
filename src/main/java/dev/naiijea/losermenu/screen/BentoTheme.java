@@ -12,16 +12,17 @@ public final class BentoTheme {
 	public static final int FALLBACK_MID = 0xFF101521;
 	public static final int FALLBACK_BOTTOM = 0xFF07090F;
 
-	// Atmospheric panorama scrim
-	public static final int SCRIM_TINT = 0x22080A10;
-	public static final int SCRIM_TOP = 0x6207090F;
-	public static final int SCRIM_BOTTOM = 0x8F06080D;
-	public static final int SCRIM_CLEAR = 0x00070A10;
+	// Atmospheric panorama scrim & subtle vignettes
+	public static final int SCRIM_TINT = 0x1207090F;
+	public static final int SCRIM_TOP = 0x7A05070C;
+	public static final int SCRIM_BOTTOM = 0x8A05070C;
+	public static final int SCRIM_CLEAR = 0x0005070C;
+	public static final int VIGNETTE_CORNER_ALPHA = 0x0B;
 
 	// Full-width borderless top strip
-	public static final int TOP_BAR_BG = 0x72080A0F;
-	public static final int TOP_BAR_BG_BOTTOM = 0x54080A0F;
-	public static final int TOP_BAR_HAIRLINE = 0x16FFFFFF;
+	public static final int TOP_BAR_BG = 0x7806080D;
+	public static final int TOP_BAR_BG_BOTTOM = 0x5206080D;
+	public static final int TOP_BAR_HAIRLINE = 0x18FFFFFF;
 
 	// Translucent frosted-glass surfaces
 	public static final int GLASS_PANEL_BG = 0x820B0D13;
@@ -105,11 +106,51 @@ public final class BentoTheme {
 	public static void drawPanoramaScrim(DrawContext context, int width, int height) {
 		context.fill(0, 0, width, height, SCRIM_TINT);
 
-		int topHeight = Math.max(1, (height * 26) / 100);
+		// Soft vertical scrim behind the top strip and bottom bar/footer
+		int topHeight = Math.max(1, (height * 24) / 100);
 		context.fillGradient(0, 0, width, topHeight, SCRIM_TOP, SCRIM_CLEAR);
 
-		int bottomHeight = Math.max(1, (height * 38) / 100);
+		int bottomHeight = Math.max(1, (height * 34) / 100);
 		context.fillGradient(0, height - bottomHeight, width, height, SCRIM_CLEAR, SCRIM_BOTTOM);
+
+		// Subtle corner vignettes so white text stays crisp over bright panorama areas
+		int cornerW = Math.max(110, (width * 38) / 100);
+		int cornerH = Math.max(84, (height * 34) / 100);
+		drawCornerVignette(context, 0, height, cornerW, cornerH, true, true);
+		drawCornerVignette(context, width, height, cornerW, cornerH, false, true);
+
+		int topCornerW = Math.max(96, (width * 30) / 100);
+		int topCornerH = Math.max(48, (height * 18) / 100);
+		drawCornerVignette(context, 0, 0, topCornerW, topCornerH, true, false);
+		drawCornerVignette(context, width, 0, topCornerW, topCornerH, false, false);
+	}
+
+	private static void drawCornerVignette(
+		DrawContext context,
+		int anchorX,
+		int anchorY,
+		int radiusX,
+		int radiusY,
+		boolean isLeft,
+		boolean isBottom
+	) {
+		int layers = 6;
+		int color = (VIGNETTE_CORNER_ALPHA << 24) | 0x05070C;
+		for (int i = 0; i < layers; i++) {
+			float t = 1.0f - ((float) i / (layers * 1.1f));
+			int w = Math.max(1, Math.round(radiusX * t));
+			int h = Math.max(1, Math.round(radiusY * t));
+			int x = isLeft ? anchorX : anchorX - w;
+			int y = isBottom ? anchorY - h : anchorY;
+			int r = Math.min(w, h) / 2;
+			fillRoundedRect(context, x - (isLeft ? r : 0), y - (isBottom ? 0 : r), w + r, h + r, r, color);
+		}
+	}
+
+	public static int withAlpha(int color, float alphaScale) {
+		float clamped = Math.max(0.0f, Math.min(1.0f, alphaScale));
+		int a = Math.round(((color >>> 24) & 0xFF) * clamped);
+		return (a << 24) | (color & 0x00FFFFFF);
 	}
 
 	public static void drawTopStrip(DrawContext context, int width, int height) {

@@ -29,15 +29,20 @@ import java.util.function.Supplier;
 
 /**
  * Interactive, gently rotating 3D player model stage rendered directly via
- * Minecraft's GUI player skin pipeline, with safe fallbacks when offline or
- * when entity models/skins are unavailable.
+ * Minecraft's GUI player skin pipeline, with subtle mouse-follow head/body tilt
+ * and safe fallbacks when offline or when entity models/skins are unavailable.
  */
 public class PlayerPreviewWidget extends ClickableWidget {
 	private static final float DEFAULT_X_ROTATION = -6.0f;
-	private static final float DEFAULT_Y_ROTATION = -24.0f;
-	private static final float IDLE_ROTATION_SPEED = 0.45f;
+	private static final float DEFAULT_Y_ROTATION = -20.0f;
+	private static final float IDLE_ROTATION_DEG_PER_SEC = 10.0f;
 	private static final float RESUME_DELAY_MS = 1500.0f;
 	private static final float MODEL_PIVOT_OFFSET = -1.0625f;
+	private static final float MAX_BODY_TILT_X = 4.0f;
+	private static final float MAX_BODY_TILT_Y = 7.0f;
+	private static final float MAX_HEAD_YAW_RAD = 0.24f;
+	private static final float MAX_HEAD_PITCH_RAD = 0.16f;
+	private static final float TILT_SMOOTHING = 6.5f;
 
 	private final @Nullable PlayerEntityModel wideModel;
 	private final @Nullable PlayerEntityModel slimModel;
@@ -46,8 +51,14 @@ public class PlayerPreviewWidget extends ClickableWidget {
 
 	private float xRotation = DEFAULT_X_ROTATION;
 	private float yRotation = DEFAULT_Y_ROTATION;
+	private float tiltX;
+	private float tiltY;
+	private float headYaw;
+	private float headPitch;
+	private float hintAlpha;
 	private boolean dragging;
 	private long lastInteractTimeMs;
+	private long lastFrameNanos;
 	private boolean renderFailed;
 
 	public PlayerPreviewWidget(int x, int y, int width, int height, MinecraftClient client) {
@@ -72,6 +83,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		this.slimModel = slim;
 		this.modelsReady = ready;
 		this.skinSupplier = createSafeSkinSupplier(client);
+		this.lastFrameNanos = System.nanoTime();
 	}
 
 	private static EntityModelLayer resolveSlimPlayerLayer() {
@@ -138,17 +150,53 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			return;
 		}
 
-		long now = System.currentTimeMillis();
-		if (!this.dragging && (now - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
-			this.yRotation = (this.yRotation + IDLE_ROTATION_SPEED * deltaTicks) % 360.0f;
+		long nowNanos = System.nanoTime();
+		float dt = Math.max(0.001f, Math.min(0.05f, (nowNanos - this.lastFrameNanos) / 1_000_000_000.0f));
+		this.lastFrameNanos = nowNanos;
+
+		long nowMs = System.currentTimeMillis();
+		if (!this.dragging && (nowMs - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
+			this.yRotation = (this.yRotation + IDLE_ROTATION_DEG_PER_SEC * dt) % 360.0f;
 		}
 
-		// Subtle pedestal shadow underneath the player's feet
-		int shadowWidth = Math.min(width - 12, Math.max(44, (int) (height * 0.42f)));
-		int shadowHeight = Math.max(6, Math.min(10, height / 18));
+		// Subtle mouse-follow head/body tilt weighted so the neck never twists backward
+		MinecraftClient client = MinecraftClient.getInstance();
+		float targetTiltX = 0.0f;
+		float targetTiltY = 0.0f;
+		float targetHeadYaw = 0.0f;
+		float targetHeadPitch = 0.0f;
+
+		if (!this.dragging && client != null && client.currentScreen != null) {
+			float centerX = x + width * 0.5f;
+			float centerY = y + height * 0.36f;
+			float normW = Math.max(120.0f, client.currentScreen.width * 0.45f);
+			float normH = Math.max(120.0f, client.currentScreen.height * 0.45f);
+			float nx = MathHelper.clamp((mouseX - centerX) / normW, -1.0f, 1.0f);
+			float ny = MathHelper.clamp((mouseY - centerY) / normH, -1.0f, 1.0f);
+			float facingWeight = Math.max(0.0f, MathHelper.cos((float) Math.toRadians(this.yRotation)));
+
+			targetTiltX = -ny * MAX_BODY_TILT_X;
+			targetTiltY = nx * MAX_BODY_TILT_Y * (0.35f + 0.65f * facingWeight);
+			targetHeadYaw = nx * MAX_HEAD_YAW_RAD * facingWeight;
+			targetHeadPitch = ny * MAX_HEAD_PITCH_RAD * facingWeight;
+		}
+
+		float tiltBlend = 1.0f - (float) Math.exp(-TILT_SMOOTHING * dt);
+		this.tiltX += (targetTiltX - this.tiltX) * tiltBlend;
+		this.tiltY += (targetTiltY - this.tiltY) * tiltBlend;
+		this.headYaw += (targetHeadYaw - this.headYaw) * tiltBlend;
+		this.headPitch += (targetHeadPitch - this.headPitch) * tiltBlend;
+
+		float hintTarget = (this.isHovered() || this.dragging) ? 1.0f : 0.0f;
+		float hintBlend = 1.0f - (float) Math.exp(-10.0f * dt);
+		this.hintAlpha += (hintTarget - this.hintAlpha) * hintBlend;
+
+		// Subtle pedestal shadow grounded beneath the player's feet
+		int shadowWidth = Math.min(width - 12, Math.max(42, (int) (height * 0.40f)));
+		int shadowHeight = Math.max(5, Math.min(8, height / 22));
 		int shadowX = x + (width - shadowWidth) / 2;
-		int shadowY = y + height - shadowHeight - 10;
-		BentoTheme.fillRoundedRect(context, shadowX - 4, shadowY - 1, shadowWidth + 8, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
+		int shadowY = y + height - shadowHeight - 8;
+		BentoTheme.fillRoundedRect(context, shadowX - 5, shadowY - 1, shadowWidth + 10, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
 		BentoTheme.fillRoundedRect(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight / 2, BentoTheme.STAGE_SHADOW_INNER);
 
 		boolean rendered = false;
@@ -159,18 +207,25 @@ public class PlayerPreviewWidget extends ClickableWidget {
 					Identifier texturePath = textures.body().texturePath();
 					PlayerEntityModel model = textures.model() == PlayerSkinType.SLIM ? this.slimModel : this.wideModel;
 					if (model != null && texturePath != null) {
-						float scale = 0.90f * height / 2.125f;
+						model.head.yaw = this.headYaw;
+						model.head.pitch = this.headPitch;
+
+						int modelBottom = y + height - 6;
+						int modelHeight = Math.max(16, modelBottom - y);
+						float scale = 0.90f * modelHeight / 2.125f;
+						float renderX = MathHelper.clamp(this.xRotation + this.tiltX, -40.0f, 40.0f);
+						float renderY = this.yRotation + this.tiltY;
 						context.addPlayerSkin(
 							model,
 							texturePath,
 							scale,
-							this.xRotation,
-							this.yRotation,
+							renderX,
+							renderY,
 							MODEL_PIVOT_OFFSET,
 							x,
 							y,
 							x + width,
-							y + height - 6
+							modelBottom
 						);
 						rendered = true;
 					}
@@ -185,13 +240,13 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			this.renderFallbackSilhouette(context, x, y, width, height);
 		}
 
-		if (this.isHovered() || this.dragging) {
-			TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+		if (this.hintAlpha > 0.03f && client != null) {
+			TextRenderer textRenderer = client.textRenderer;
 			String hint = "Drag to rotate";
 			int hintWidth = textRenderer.getWidth(hint);
 			int hintX = x + (width - hintWidth) / 2;
-			int hintY = y + height - textRenderer.fontHeight;
-			context.drawText(textRenderer, hint, hintX, hintY, BentoTheme.TEXT_MUTED, false);
+			int hintY = y + height - textRenderer.fontHeight + 2;
+			context.drawText(textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, this.hintAlpha), false);
 		}
 	}
 
