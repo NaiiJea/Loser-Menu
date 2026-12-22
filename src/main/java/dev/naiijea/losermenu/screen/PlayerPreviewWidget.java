@@ -21,7 +21,6 @@ import net.minecraft.entity.player.PlayerSkinType;
 import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.screen.ScreenTexts;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
@@ -172,14 +171,37 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			this.renderNameplate(context, client.textRenderer, x, y, width);
 		}
 
-		// Subtle pedestal shadow grounded beneath the player's feet
+		// Subtle pedestal shadow grounded beneath the player's feet (settles cleanly during walk-in)
 		int availableModelHeight = Math.max(24, (y + height) - modelTop);
-		int shadowWidth = Math.min(width - 12, Math.max(42, (int) (availableModelHeight * 0.40f)));
+		float walkScale = this.previewState.getWalkInScale();
+		float shadowAlpha = this.previewState.isWalkInFinished()
+			? 1.0f
+			: (0.72f + 0.28f * this.previewState.getWalkInProgress());
+		int baseShadowWidth = Math.min(width - 12, Math.max(42, (int) (availableModelHeight * 0.40f)));
+		int shadowWidth = Math.max(24, Math.round(baseShadowWidth * walkScale));
 		int shadowHeight = Math.max(5, Math.min(8, availableModelHeight / 22));
 		int shadowX = x + (width - shadowWidth) / 2;
 		int shadowY = y + height - shadowHeight - 8;
-		SdfRenderer.drawSoftShadow(context, shadowX - 4, shadowY - 1, shadowWidth + 8, shadowHeight + 2, (shadowHeight + 2) * 0.5f, 10.0f, 0x22000000);
-		SdfRenderer.drawSoftShadow(context, shadowX + 2, shadowY, Math.max(12, shadowWidth - 4), shadowHeight, shadowHeight * 0.5f, 4.5f, 0x3E000000);
+		SdfRenderer.drawSoftShadow(
+			context,
+			shadowX - 4,
+			shadowY - 1,
+			shadowWidth + 8,
+			shadowHeight + 2,
+			(shadowHeight + 2) * 0.5f,
+			10.0f,
+			BentoTheme.withAlpha(0x22000000, shadowAlpha)
+		);
+		SdfRenderer.drawSoftShadow(
+			context,
+			shadowX + 2,
+			shadowY,
+			Math.max(12, shadowWidth - 4),
+			shadowHeight,
+			shadowHeight * 0.5f,
+			4.5f,
+			BentoTheme.withAlpha(0x3E000000, shadowAlpha)
+		);
 
 		boolean rendered = false;
 		if (this.modelsReady && !this.renderFailed) {

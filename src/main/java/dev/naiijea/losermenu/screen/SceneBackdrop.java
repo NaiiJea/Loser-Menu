@@ -29,8 +29,15 @@ public final class SceneBackdrop {
 
 	private static final Identifier CUSTOM_PANORAMA_BASE =
 		Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama");
-	private static final Identifier CUSTOM_PANORAMA_PROBE =
-		Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama_0.png");
+	private static final Identifier[] CUSTOM_PANORAMA_FACES = createPanoramaFaceIds();
+
+	private static Identifier[] createPanoramaFaceIds() {
+		Identifier[] faces = new Identifier[6];
+		for (int i = 0; i < 6; i++) {
+			faces[i] = Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama_" + i + ".png");
+		}
+		return faces;
+	}
 
 	private static volatile @Nullable SceneRenderer customSceneRenderer;
 	private static boolean customSceneFailureLogged;
@@ -116,7 +123,13 @@ public final class SceneBackdrop {
 		}
 		customPanoramaChecked = true;
 		try {
-			if (client.getResourceManager().getResource(CUSTOM_PANORAMA_PROBE).isPresent()) {
+			int presentCount = 0;
+			for (Identifier face : CUSTOM_PANORAMA_FACES) {
+				if (client.getResourceManager().getResource(face).isPresent()) {
+					presentCount++;
+				}
+			}
+			if (presentCount == CUSTOM_PANORAMA_FACES.length) {
 				RotatingCubeMapRenderer renderer = new RotatingCubeMapRenderer(new CubeMapRenderer(CUSTOM_PANORAMA_BASE));
 				renderer.registerTextures(client.getTextureManager());
 				customPanoramaRenderer = renderer;

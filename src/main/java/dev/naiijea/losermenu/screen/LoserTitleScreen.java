@@ -221,7 +221,8 @@ public class LoserTitleScreen extends Screen {
 			+ FOOTER_BTN_HEIGHT
 			+ bottomPad;
 		this.playCardX = this.width - this.margin - this.playCardWidth;
-		this.playCardY = Math.max(TOP_BAR_HEIGHT + 8, this.footerY - 12 - this.playCardHeight);
+		int maxPlayCardY = this.footerY - 12 - this.playCardHeight;
+		this.playCardY = Math.min(maxPlayCardY, Math.max(TOP_BAR_HEIGHT + 8, maxPlayCardY));
 
 		// Row 1: Segmented switcher inside play card
 		this.switchTrackX = this.playCardX + pad;

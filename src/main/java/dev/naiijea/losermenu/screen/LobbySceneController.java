@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.CubeMapRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.RotatingCubeMapRenderer;
+import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
@@ -193,6 +194,7 @@ public final class LobbySceneController {
 		private float headPitch;
 		private float hintAlpha;
 		private float walkInElapsed;
+		private boolean walkInFinished;
 		private boolean dragging;
 		private long lastInteractTimeMs;
 		private long lastFrameNanos;
@@ -210,9 +212,23 @@ public final class LobbySceneController {
 			this.headPitch = 0.0f;
 			this.hintAlpha = 0.0f;
 			this.walkInElapsed = 0.0f;
+			this.walkInFinished = false;
 			this.dragging = false;
 			this.lastInteractTimeMs = 0L;
 			this.lastFrameNanos = System.nanoTime();
+		}
+
+		public boolean isWalkInFinished() {
+			return this.walkInFinished;
+		}
+
+		public void finishWalkIn() {
+			if (this.walkInFinished) {
+				return;
+			}
+			this.walkInElapsed = WALK_IN_DURATION_SEC;
+			this.walkInFinished = true;
+			this.lastInteractTimeMs = System.currentTimeMillis();
 		}
 
 		public void update(
@@ -230,12 +246,15 @@ public final class LobbySceneController {
 			float dt = Math.max(0.001f, Math.min(0.05f, (nowNanos - this.lastFrameNanos) / 1_000_000_000.0f));
 			this.lastFrameNanos = nowNanos;
 
-			if (this.walkInElapsed < WALK_IN_DURATION_SEC) {
+			if (!this.walkInFinished) {
 				this.walkInElapsed = Math.min(WALK_IN_DURATION_SEC, this.walkInElapsed + dt);
+				if (this.walkInElapsed >= WALK_IN_DURATION_SEC) {
+					this.finishWalkIn();
+				}
 			}
 
 			long nowMs = System.currentTimeMillis();
-			if (!this.dragging && (nowMs - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
+			if (this.walkInFinished && !this.dragging && (nowMs - this.lastInteractTimeMs) > RESUME_DELAY_MS) {
 				this.yRotation = (this.yRotation + IDLE_ROTATION_DEG_PER_SEC * dt) % 360.0f;
 			}
 
@@ -272,14 +291,14 @@ public final class LobbySceneController {
 
 		public void beginDrag() {
 			this.dragging = true;
+			this.finishWalkIn();
 			this.lastInteractTimeMs = System.currentTimeMillis();
-			this.walkInElapsed = WALK_IN_DURATION_SEC;
 		}
 
 		public void drag(double deltaX, double deltaY) {
 			this.dragging = true;
+			this.finishWalkIn();
 			this.lastInteractTimeMs = System.currentTimeMillis();
-			this.walkInElapsed = WALK_IN_DURATION_SEC;
 			this.yRotation += (float) deltaX * 2.2f;
 			this.xRotation = MathHelper.clamp(this.xRotation - (float) deltaY * 2.0f, -35.0f, 35.0f);
 		}
@@ -290,12 +309,18 @@ public final class LobbySceneController {
 		}
 
 		public float getWalkInProgress() {
+			if (this.walkInFinished) {
+				return 1.0f;
+			}
 			float linear = MathHelper.clamp(this.walkInElapsed / WALK_IN_DURATION_SEC, 0.0f, 1.0f);
 			float inv = 1.0f - linear;
 			return 1.0f - inv * inv * inv;
 		}
 
 		public int getWalkInOffsetY(int modelHeight) {
+			if (this.walkInFinished) {
+				return 0;
+			}
 			float remaining = 1.0f - this.getWalkInProgress();
 			if (remaining <= 0.001f) {
 				return 0;
@@ -304,14 +329,23 @@ public final class LobbySceneController {
 		}
 
 		public float getWalkInScale() {
+			if (this.walkInFinished) {
+				return 1.0f;
+			}
 			return MathHelper.lerp(this.getWalkInProgress(), WALK_IN_START_SCALE, 1.0f);
 		}
 
 		public float getWalkInYawOffset() {
+			if (this.walkInFinished) {
+				return 0.0f;
+			}
 			return (1.0f - this.getWalkInProgress()) * WALK_IN_START_YAW_OFFSET;
 		}
 
 		public float getWalkInLimbSwing() {
+			if (this.walkInFinished) {
+				return 0.0f;
+			}
 			float progress = this.getWalkInProgress();
 			if (progress >= 0.999f) {
 				return 0.0f;
@@ -352,13 +386,28 @@ public final class LobbySceneController {
 	public static final class FallbackBackdropRenderer {
 		private static final Identifier CUSTOM_PANORAMA_BASE =
 			Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama");
-		private static final Identifier CUSTOM_PANORAMA_PROBE =
-			Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama_0.png");
+		private static final Identifier[] CUSTOM_PANORAMA_FACES = createPanoramaFaceIds();
 
 		private boolean customPanoramaChecked;
+		private @Nullable ResourceManager checkedResourceManager;
 		private @Nullable RotatingCubeMapRenderer customPanoramaRenderer;
 		private boolean customPanoramaFailureLogged;
 		private boolean vanillaPanoramaFailureLogged;
+
+		private static Identifier[] createPanoramaFaceIds() {
+			Identifier[] faces = new Identifier[6];
+			for (int i = 0; i < 6; i++) {
+				faces[i] = Identifier.of(LoserMenuClient.MOD_ID, "textures/gui/title/background/panorama_" + i + ".png");
+			}
+			return faces;
+		}
+
+		public void invalidateCustomPanorama() {
+			this.customPanoramaChecked = false;
+			this.checkedResourceManager = null;
+			this.customPanoramaRenderer = null;
+			this.customPanoramaFailureLogged = false;
+		}
 
 		public SceneMode render(
 			DrawContext context,
@@ -397,19 +446,38 @@ public final class LobbySceneController {
 		}
 
 		private @Nullable RotatingCubeMapRenderer resolveCustomPanorama(@Nullable MinecraftClient client) {
-			if (this.customPanoramaChecked) {
-				return this.customPanoramaRenderer;
-			}
 			if (client == null || client.getResourceManager() == null || client.getTextureManager() == null) {
 				return null;
 			}
+			ResourceManager resourceManager = client.getResourceManager();
+			if (this.customPanoramaChecked && this.checkedResourceManager == resourceManager) {
+				return this.customPanoramaRenderer;
+			}
+			this.checkedResourceManager = resourceManager;
 			this.customPanoramaChecked = true;
+			this.customPanoramaRenderer = null;
 			try {
-				if (client.getResourceManager().getResource(CUSTOM_PANORAMA_PROBE).isPresent()) {
+				int presentCount = 0;
+				Identifier missingFace = null;
+				for (Identifier face : CUSTOM_PANORAMA_FACES) {
+					if (resourceManager.getResource(face).isPresent()) {
+						presentCount++;
+					} else if (missingFace == null) {
+						missingFace = face;
+					}
+				}
+				if (presentCount == CUSTOM_PANORAMA_FACES.length) {
 					RotatingCubeMapRenderer renderer = new RotatingCubeMapRenderer(new CubeMapRenderer(CUSTOM_PANORAMA_BASE));
 					renderer.registerTextures(client.getTextureManager());
 					this.customPanoramaRenderer = renderer;
-					LoserMenuClient.LOGGER.debug("Loaded custom lobby panorama from {}.", CUSTOM_PANORAMA_PROBE);
+					LoserMenuClient.LOGGER.info("Loaded custom lobby panorama ({} faces) from {}.", presentCount, CUSTOM_PANORAMA_BASE);
+				} else if (presentCount > 0) {
+					LoserMenuClient.LOGGER.warn(
+						"Custom lobby panorama is incomplete ({}/{} faces, missing {}); falling back to vanilla panorama.",
+						presentCount,
+						CUSTOM_PANORAMA_FACES.length,
+						missingFace
+					);
 				}
 			} catch (RuntimeException e) {
 				LoserMenuClient.LOGGER.debug("Failed to probe custom lobby panorama; using default fallback.", e);
@@ -485,6 +553,7 @@ public final class LobbySceneController {
 
 		this.cameraState.reset();
 		this.playerPreviewState.resetForEntry();
+		this.fallbackBackdrop.invalidateCustomPanorama();
 		this.previewFailureLogged = false;
 		this.previewUnloadedLogged = false;
 		this.legacySceneFailureLogged = false;
