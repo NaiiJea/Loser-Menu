@@ -14,6 +14,7 @@ import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.model.EntityModelLayers;
 import net.minecraft.client.render.entity.model.LoadedEntityModels;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.session.Session;
 import net.minecraft.client.sound.SoundManager;
 import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.entity.player.PlayerSkinType;
@@ -43,11 +44,15 @@ public class PlayerPreviewWidget extends ClickableWidget {
 	private static final float MAX_HEAD_YAW_RAD = 0.24f;
 	private static final float MAX_HEAD_PITCH_RAD = 0.16f;
 	private static final float TILT_SMOOTHING = 6.5f;
+	private static final int NAMEPLATE_HEIGHT = 18;
+	private static final int NAMEPLATE_GAP = 6;
+	private static final int NAMEPLATE_SPACE = NAMEPLATE_HEIGHT + NAMEPLATE_GAP;
 
 	private final @Nullable PlayerEntityModel wideModel;
 	private final @Nullable PlayerEntityModel slimModel;
 	private final Supplier<SkinTextures> skinSupplier;
 	private final boolean modelsReady;
+	private final String displayName;
 
 	private float xRotation = DEFAULT_X_ROTATION;
 	private float yRotation = DEFAULT_Y_ROTATION;
@@ -83,7 +88,20 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		this.slimModel = slim;
 		this.modelsReady = ready;
 		this.skinSupplier = createSafeSkinSupplier(client);
+		this.displayName = resolveUsername(client);
 		this.lastFrameNanos = System.nanoTime();
+	}
+
+	private static String resolveUsername(MinecraftClient client) {
+		try {
+			Session session = client != null ? client.getSession() : null;
+			if (session != null && session.getUsername() != null && !session.getUsername().isBlank()) {
+				return session.getUsername();
+			}
+		} catch (RuntimeException ignored) {
+			// Fall back to default label
+		}
+		return "Player";
 	}
 
 	private static EntityModelLayer resolveSlimPlayerLayer() {
@@ -191,13 +209,20 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		float hintBlend = 1.0f - (float) Math.exp(-10.0f * dt);
 		this.hintAlpha += (hintTarget - this.hintAlpha) * hintBlend;
 
+		// Subtle frosted nameplate above the model stage
+		int modelTop = y + (height >= 96 ? NAMEPLATE_SPACE : 0);
+		if (height >= 96 && client != null) {
+			this.renderNameplate(context, client.textRenderer, x, y, width);
+		}
+
 		// Subtle pedestal shadow grounded beneath the player's feet
-		int shadowWidth = Math.min(width - 12, Math.max(42, (int) (height * 0.40f)));
-		int shadowHeight = Math.max(5, Math.min(8, height / 22));
+		int availableModelHeight = Math.max(24, (y + height) - modelTop);
+		int shadowWidth = Math.min(width - 12, Math.max(42, (int) (availableModelHeight * 0.40f)));
+		int shadowHeight = Math.max(5, Math.min(8, availableModelHeight / 22));
 		int shadowX = x + (width - shadowWidth) / 2;
 		int shadowY = y + height - shadowHeight - 8;
-		BentoTheme.fillRoundedRect(context, shadowX - 5, shadowY - 1, shadowWidth + 10, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
-		BentoTheme.fillRoundedRect(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight / 2, BentoTheme.STAGE_SHADOW_INNER);
+		GlassBackdrop.fillRoundedRect(context, shadowX - 5, shadowY - 1, shadowWidth + 10, shadowHeight + 2, shadowHeight / 2 + 1, BentoTheme.STAGE_SHADOW_OUTER);
+		GlassBackdrop.fillRoundedRect(context, shadowX, shadowY, shadowWidth, shadowHeight, shadowHeight / 2, BentoTheme.STAGE_SHADOW_INNER);
 
 		boolean rendered = false;
 		if (this.modelsReady && !this.renderFailed) {
@@ -210,9 +235,9 @@ public class PlayerPreviewWidget extends ClickableWidget {
 						model.head.yaw = this.headYaw;
 						model.head.pitch = this.headPitch;
 
-						int modelBottom = y + height - 6;
-						int modelHeight = Math.max(16, modelBottom - y);
-						float scale = 0.90f * modelHeight / 2.125f;
+						int modelBottom = y + height - 8;
+						int modelHeight = Math.max(16, modelBottom - modelTop);
+						float scale = 0.88f * modelHeight / 2.125f;
 						float renderX = MathHelper.clamp(this.xRotation + this.tiltX, -40.0f, 40.0f);
 						float renderY = this.yRotation + this.tiltY;
 						context.addPlayerSkin(
@@ -223,7 +248,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 							renderY,
 							MODEL_PIVOT_OFFSET,
 							x,
-							y,
+							modelTop,
 							x + width,
 							modelBottom
 						);
@@ -237,7 +262,7 @@ public class PlayerPreviewWidget extends ClickableWidget {
 		}
 
 		if (!rendered) {
-			this.renderFallbackSilhouette(context, x, y, width, height);
+			this.renderFallbackSilhouette(context, x, modelTop, width, availableModelHeight);
 		}
 
 		if (this.hintAlpha > 0.03f && client != null) {
@@ -247,6 +272,29 @@ public class PlayerPreviewWidget extends ClickableWidget {
 			int hintX = x + (width - hintWidth) / 2;
 			int hintY = y + height - textRenderer.fontHeight + 2;
 			MenuFonts.draw(context, textRenderer, hint, hintX, hintY, BentoTheme.withAlpha(BentoTheme.TEXT_MUTED, this.hintAlpha));
+		}
+	}
+
+	private void renderNameplate(DrawContext context, TextRenderer textRenderer, int x, int y, int width) {
+		String tag = "  You";
+		int tagWidth = MenuFonts.width(textRenderer, tag);
+		int padX = 8;
+		int maxNameWidth = Math.max(24, width - padX * 2 - tagWidth - 8);
+		String name = MenuFonts.trimToWidth(textRenderer, this.displayName, maxNameWidth);
+		int nameWidth = MenuFonts.boldWidth(textRenderer, name);
+
+		int pillWidth = Math.min(width - 4, padX * 2 + nameWidth + tagWidth);
+		int pillX = x + (width - pillWidth) / 2;
+		int pillY = y + 1;
+
+		GlassBackdrop.fillRoundedRect(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.NAMEPLATE_BG);
+		GlassBackdrop.drawRoundedBorder(context, pillX, pillY, pillWidth, NAMEPLATE_HEIGHT, 6, BentoTheme.BORDER_PILL);
+
+		int textY = pillY + (NAMEPLATE_HEIGHT - textRenderer.fontHeight) / 2 + 1;
+		int textX = pillX + padX;
+		MenuFonts.drawBold(context, textRenderer, name, textX, textY, BentoTheme.TEXT_PRIMARY);
+		if (textX + nameWidth + tagWidth <= pillX + pillWidth - 4) {
+			MenuFonts.draw(context, textRenderer, tag, textX + nameWidth, textY, BentoTheme.TEXT_MUTED);
 		}
 	}
 

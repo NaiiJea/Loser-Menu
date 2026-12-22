@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.option.ServerList;
 import net.minecraft.client.session.Session;
 import net.minecraft.text.Text;
 
@@ -24,16 +25,20 @@ public class LoserTitleScreen extends Screen {
 	}
 
 	private static final int TOP_BAR_HEIGHT = 40;
-	private static final int PLAY_CARD_HEIGHT = 112;
+	private static final int PLAY_CARD_HEIGHT = 192;
 	private static final int STATUS_PILL_HEIGHT = 24;
-	private static final int PANEL_RADIUS = 10;
+	private static final int PANEL_RADIUS = 12;
 	private static final int CARD_PADDING = 14;
 	private static final int SWITCH_TRACK_HEIGHT = 28;
+	private static final int PREVIEW_ICON_SIZE = 46;
 	private static final int CTA_HEIGHT = 32;
+	private static final int FOOTER_BTN_HEIGHT = 20;
 	private static final int UTILITY_BUTTON_SIZE = 24;
 
 	private PlayMode playMode = PlayMode.SINGLEPLAYER;
 	private boolean hasModMenu;
+	private int savedWorldCount;
+	private int savedServerCount;
 
 	// Layout coordinates cached for rendering chrome
 	private int margin;
@@ -45,7 +50,10 @@ public class LoserTitleScreen extends Screen {
 	private int switchTrackX;
 	private int switchTrackY;
 	private int switchTrackWidth;
-	private int infoLineY;
+	private int previewRowY;
+	private int previewIconX;
+	private int previewTextX;
+	private int footerRowY;
 
 	private int statusPillX;
 	private int statusPillY;
@@ -53,7 +61,9 @@ public class LoserTitleScreen extends Screen {
 
 	private GlassButtonWidget singleplayerTab;
 	private GlassButtonWidget multiplayerTab;
+	private GlassButtonWidget quickActionButton;
 	private GlassButtonWidget playButton;
+	private GlassButtonWidget allItemsButton;
 
 	public LoserTitleScreen() {
 		super(Text.literal("Loser Menu"));
@@ -68,6 +78,7 @@ public class LoserTitleScreen extends Screen {
 	protected void init() {
 		this.hasModMenu = FabricLoader.getInstance().isModLoaded("modmenu");
 		this.margin = Math.max(16, Math.min(28, this.width / 28));
+		this.loadLocalCounts();
 
 		// Full-width 3-zone top strip layout: Left brand | Center nav | Right utility + quit
 		String brandText = "LOSER MENU";
@@ -170,13 +181,13 @@ public class LoserTitleScreen extends Screen {
 		quitButton.setTooltip(Tooltip.of(Text.translatable("menu.quit")));
 		this.addDrawableChild(quitButton);
 
-		// Footer & bottom-right floating play card geometry
+		// Footer & bottom-right expanded play card geometry
 		this.footerY = this.height - 15;
-		this.playCardWidth = Math.min(256, Math.max(204, (int) (this.width * 0.34f)));
+		this.playCardWidth = Math.min(264, Math.max(216, (int) (this.width * 0.34f)));
 		this.playCardX = this.width - this.margin - this.playCardWidth;
-		this.playCardY = Math.max(TOP_BAR_HEIGHT + 12, this.footerY - 12 - PLAY_CARD_HEIGHT);
+		this.playCardY = Math.max(TOP_BAR_HEIGHT + 10, this.footerY - 12 - PLAY_CARD_HEIGHT);
 
-		// Segmented switcher inside play card with airy padding
+		// Row 1: Segmented switcher inside play card
 		this.switchTrackX = this.playCardX + CARD_PADDING;
 		this.switchTrackY = this.playCardY + CARD_PADDING;
 		this.switchTrackWidth = this.playCardWidth - CARD_PADDING * 2;
@@ -211,9 +222,29 @@ public class LoserTitleScreen extends Screen {
 		this.addDrawableChild(this.singleplayerTab);
 		this.addDrawableChild(this.multiplayerTab);
 
-		this.infoLineY = this.switchTrackY + SWITCH_TRACK_HEIGHT + 8;
+		// Row 2: Central preview icon + status copy + quick-action pill
+		this.previewRowY = this.switchTrackY + SWITCH_TRACK_HEIGHT + 12;
+		this.previewIconX = this.playCardX + CARD_PADDING;
+		this.previewTextX = this.previewIconX + PREVIEW_ICON_SIZE + 12;
 
-		int ctaY = this.playCardY + PLAY_CARD_HEIGHT - CARD_PADDING - CTA_HEIGHT;
+		Text quickLabel = this.getQuickActionText();
+		int quickWidth = Math.min(110, Math.max(76, MenuFonts.width(this.textRenderer, quickLabel) + 18));
+		int quickY = this.previewRowY + PREVIEW_ICON_SIZE - 18;
+		this.quickActionButton = new GlassButtonWidget(
+			this.previewTextX,
+			quickY,
+			quickWidth,
+			18,
+			quickLabel,
+			GlassButtonWidget.Variant.SUBTLE_PILL,
+			false,
+			null,
+			this::launchSelectedMode
+		);
+		this.addDrawableChild(this.quickActionButton);
+
+		// Row 3: Prominent primary CTA pill
+		int ctaY = this.previewRowY + PREVIEW_ICON_SIZE + 18;
 		this.playButton = new GlassButtonWidget(
 			this.playCardX + CARD_PADDING,
 			ctaY,
@@ -227,33 +258,75 @@ public class LoserTitleScreen extends Screen {
 		);
 		this.addDrawableChild(this.playButton);
 
+		// Row 4: Compact footer row inside Play card (count + All worlds/servers shortcut)
+		this.footerRowY = ctaY + CTA_HEIGHT + 12;
+		Text allLabel = this.getAllItemsText();
+		int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 16));
+		int allX = this.playCardX + this.playCardWidth - CARD_PADDING - allWidth;
+		this.allItemsButton = new GlassButtonWidget(
+			allX,
+			this.footerRowY,
+			allWidth,
+			FOOTER_BTN_HEIGHT,
+			allLabel,
+			GlassButtonWidget.Variant.SUBTLE_PILL,
+			false,
+			null,
+			this::launchSelectedMode
+		);
+		this.addDrawableChild(this.allItemsButton);
+
 		// Bottom-left subtle utility status pill
 		this.statusPillX = this.margin;
 		this.statusPillY = this.playCardY + PLAY_CARD_HEIGHT - STATUS_PILL_HEIGHT;
 
-		// Right / center-right 3D player model stage grounded above the Play card
-		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 16;
+		// Right / center-right 3D player model stage with subtle nameplate
+		int availableAboveCard = this.playCardY - TOP_BAR_HEIGHT - 14;
 		int stageX;
 		int stageY;
 		int stageWidth;
 		int stageHeight;
 
-		if (availableAboveCard >= 84) {
-			stageHeight = Math.min(196, availableAboveCard);
-			stageWidth = Math.min(this.playCardWidth, Math.max(96, (int) (stageHeight * 0.90f)));
+		if (availableAboveCard >= 150) {
+			stageHeight = Math.min(204, availableAboveCard);
+			stageWidth = Math.min(this.playCardWidth, Math.max(124, (int) (stageHeight * 0.85f)));
 			stageX = this.playCardX + (this.playCardWidth - stageWidth) / 2;
 			stageY = this.playCardY - 6 - stageHeight;
 		} else {
-			int availableHeight = Math.max(90, this.statusPillY - TOP_BAR_HEIGHT - 10);
-			stageHeight = Math.min(144, availableHeight);
-			stageWidth = Math.min(130, Math.max(84, (int) (stageHeight * 0.8f)));
-			stageX = Math.max(this.margin, this.playCardX - stageWidth - 16);
+			int availableHeight = Math.max(108, this.footerY - TOP_BAR_HEIGHT - 20);
+			stageHeight = Math.min(184, availableHeight);
+			stageWidth = Math.min(164, Math.max(104, (int) (stageHeight * 0.85f)));
+			stageX = Math.max(this.margin + 8, this.playCardX - stageWidth - 20);
 			stageY = TOP_BAR_HEIGHT + Math.max(4, (this.statusPillY - TOP_BAR_HEIGHT - stageHeight) / 2);
 		}
 
 		this.addDrawableChild(new PlayerPreviewWidget(stageX, stageY, stageWidth, stageHeight, this.client));
 
 		this.setInitialFocus(this.playButton);
+	}
+
+	private void loadLocalCounts() {
+		if (this.client == null) {
+			this.savedWorldCount = 0;
+			this.savedServerCount = 0;
+			return;
+		}
+
+		try {
+			this.savedWorldCount = this.client.getLevelStorage().getLevelList().levels().size();
+		} catch (RuntimeException e) {
+			LoserMenuClient.LOGGER.debug("Failed to count saved worlds.", e);
+			this.savedWorldCount = 0;
+		}
+
+		try {
+			ServerList serverList = new ServerList(this.client);
+			serverList.loadFile();
+			this.savedServerCount = serverList.size();
+		} catch (RuntimeException e) {
+			LoserMenuClient.LOGGER.debug("Failed to count saved servers.", e);
+			this.savedServerCount = 0;
+		}
 	}
 
 	private void setPlayMode(PlayMode mode) {
@@ -264,15 +337,39 @@ public class LoserTitleScreen extends Screen {
 		if (this.multiplayerTab != null) {
 			this.multiplayerTab.setSelected(mode == PlayMode.MULTIPLAYER);
 		}
+		if (this.quickActionButton != null) {
+			Text quickLabel = this.getQuickActionText();
+			this.quickActionButton.setMessage(quickLabel);
+			this.quickActionButton.setWidth(Math.min(110, Math.max(76, MenuFonts.width(this.textRenderer, quickLabel) + 18)));
+		}
 		if (this.playButton != null) {
 			this.playButton.setMessage(this.getPrimaryCtaText());
 		}
+		if (this.allItemsButton != null) {
+			Text allLabel = this.getAllItemsText();
+			int allWidth = Math.min(104, Math.max(72, MenuFonts.width(this.textRenderer, allLabel) + 16));
+			this.allItemsButton.setMessage(allLabel);
+			this.allItemsButton.setWidth(allWidth);
+			this.allItemsButton.setX(this.playCardX + this.playCardWidth - CARD_PADDING - allWidth);
+		}
+	}
+
+	private Text getQuickActionText() {
+		return this.playMode == PlayMode.SINGLEPLAYER
+			? Text.literal("+ New world")
+			: Text.literal("+ Add server");
 	}
 
 	private Text getPrimaryCtaText() {
 		return this.playMode == PlayMode.SINGLEPLAYER
 			? Text.literal("Play")
 			: Text.literal("Choose a server");
+	}
+
+	private Text getAllItemsText() {
+		return this.playMode == PlayMode.SINGLEPLAYER
+			? Text.literal("All worlds →")
+			: Text.literal("All servers →");
 	}
 
 	private void launchSelectedMode() {
@@ -361,10 +458,57 @@ public class LoserTitleScreen extends Screen {
 			BentoTheme.BORDER_SUBTLE
 		);
 
-		String infoLine = this.playMode == PlayMode.SINGLEPLAYER
-			? "Local worlds & saves"
-			: "Saved servers & LAN games";
-		MenuFonts.draw(context, this.textRenderer, infoLine, this.playCardX + CARD_PADDING + 2, this.infoLineY, BentoTheme.TEXT_MUTED);
+		// Central preview icon tile
+		GlassBackdrop.fillRoundedRect(
+			context,
+			this.previewIconX,
+			this.previewRowY,
+			PREVIEW_ICON_SIZE,
+			PREVIEW_ICON_SIZE,
+			8,
+			BentoTheme.PREVIEW_ICON_BG
+		);
+		GlassBackdrop.drawRoundedBorder(
+			context,
+			this.previewIconX,
+			this.previewRowY,
+			PREVIEW_ICON_SIZE,
+			PREVIEW_ICON_SIZE,
+			8,
+			BentoTheme.BORDER_SUBTLE
+		);
+
+		int iconCx = this.previewIconX + PREVIEW_ICON_SIZE / 2;
+		int iconCy = this.previewRowY + PREVIEW_ICON_SIZE / 2;
+		if (this.playMode == PlayMode.SINGLEPLAYER) {
+			BentoTheme.drawWorldIcon(context, iconCx, iconCy, BentoTheme.TEXT_PRIMARY);
+		} else {
+			BentoTheme.drawGlobeIcon(context, iconCx, iconCy, BentoTheme.TEXT_PRIMARY);
+		}
+
+		// Status copy next to the icon tile
+		int count = this.playMode == PlayMode.SINGLEPLAYER ? this.savedWorldCount : this.savedServerCount;
+		String statusTitle;
+		String statusSubtitle;
+		if (this.playMode == PlayMode.SINGLEPLAYER) {
+			statusTitle = count == 0 ? "No worlds yet" : (count == 1 ? "1 saved world" : count + " saved worlds");
+			statusSubtitle = count == 0 ? "Create one to start playing" : "Ready for local play";
+		} else {
+			statusTitle = count == 0 ? "No servers yet" : (count == 1 ? "1 saved server" : count + " saved servers");
+			statusSubtitle = count == 0 ? "Add one to start playing" : "Saved servers & LAN";
+		}
+
+		int maxCopyWidth = Math.max(40, this.playCardX + this.playCardWidth - CARD_PADDING - this.previewTextX);
+		String trimmedTitle = MenuFonts.trimToWidth(this.textRenderer, statusTitle, maxCopyWidth);
+		String trimmedSubtitle = MenuFonts.trimToWidth(this.textRenderer, statusSubtitle, maxCopyWidth);
+
+		MenuFonts.drawBold(context, this.textRenderer, trimmedTitle, this.previewTextX, this.previewRowY + 2, BentoTheme.TEXT_PRIMARY);
+		MenuFonts.draw(context, this.textRenderer, trimmedSubtitle, this.previewTextX, this.previewRowY + 14, BentoTheme.TEXT_MUTED);
+
+		// Compact card footer count label (left-aligned with All worlds/servers pill)
+		String countLabel = count + " saved";
+		int countY = this.footerRowY + (FOOTER_BTN_HEIGHT - this.textRenderer.fontHeight) / 2 + 1;
+		MenuFonts.draw(context, this.textRenderer, countLabel, this.playCardX + CARD_PADDING, countY, BentoTheme.TEXT_MUTED);
 	}
 
 	private void renderStatusPill(DrawContext context) {

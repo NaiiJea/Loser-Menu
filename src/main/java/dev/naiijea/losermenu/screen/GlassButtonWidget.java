@@ -19,6 +19,7 @@ public class GlassButtonWidget extends PressableWidget {
 		NAV_TAB,
 		SEGMENT,
 		PRIMARY,
+		SUBTLE_PILL,
 		ICON_UTILITY,
 		DANGER_COMPACT
 	}
@@ -98,6 +99,7 @@ public class GlassButtonWidget extends PressableWidget {
 			case NAV_TAB -> drawNavTab(context, textRenderer, x, y, width, height);
 			case SEGMENT -> drawSegment(context, textRenderer, x, y, width, height);
 			case PRIMARY -> drawPrimary(context, textRenderer, x, y, width, height);
+			case SUBTLE_PILL -> drawSubtlePill(context, textRenderer, x, y, width, height);
 			case ICON_UTILITY -> drawIconUtility(context, textRenderer, x, y, width, height);
 			case DANGER_COMPACT -> drawDangerCompact(context, textRenderer, x, y, width, height);
 		}
@@ -249,6 +251,33 @@ public class GlassButtonWidget extends PressableWidget {
 			int textWidth = MenuFonts.boldWidth(textRenderer, this.getMessage());
 			MenuFonts.drawBold(context, textRenderer, this.getMessage(), x + (width - textWidth) / 2, textY, BentoTheme.CTA_TEXT);
 		}
+	}
+
+	private void drawSubtlePill(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {
+		int radius = Math.min(5, height / 2);
+		int bgColor = BentoTheme.lerpColor(BentoTheme.SUBTLE_PILL_BG, BentoTheme.SUBTLE_PILL_HOVER, this.hoverProgress);
+		int borderColor = BentoTheme.lerpColor(BentoTheme.BORDER_SUBTLE, BentoTheme.BORDER_HOVER, this.hoverProgress);
+
+		GlassBackdrop.fillRoundedRect(context, x, y, width, height, radius, bgColor);
+		GlassBackdrop.drawRoundedBorder(context, x, y, width, height, radius, borderColor);
+
+		if (this.focusProgress > 0.01f) {
+			GlassBackdrop.drawRoundedBorder(
+				context,
+				x - 1,
+				y - 1,
+				width + 2,
+				height + 2,
+				radius + 1,
+				BentoTheme.withAlpha(BentoTheme.BORDER_FOCUS, this.focusProgress)
+			);
+		}
+
+		int textColor = BentoTheme.lerpColor(BentoTheme.TEXT_SECONDARY, BentoTheme.TEXT_HOVER, this.hoverProgress);
+		int textWidth = MenuFonts.width(textRenderer, this.getMessage());
+		int textX = x + (width - textWidth) / 2;
+		int textY = y + (height - textRenderer.fontHeight) / 2 + 1;
+		MenuFonts.draw(context, textRenderer, this.getMessage(), textX, textY, textColor);
 	}
 
 	private void drawIconUtility(DrawContext context, TextRenderer textRenderer, int x, int y, int width, int height) {

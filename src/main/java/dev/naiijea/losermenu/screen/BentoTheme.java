@@ -30,6 +30,10 @@ public final class BentoTheme {
 	// Translucent frosted-glass surfaces
 	public static final int GLASS_PANEL_BG = 0x820B0D13;
 	public static final int GLASS_PILL_BG = 0x5A0A0D12;
+	public static final int PREVIEW_ICON_BG = 0x5A070A10;
+	public static final int SUBTLE_PILL_BG = 0x18FFFFFF;
+	public static final int SUBTLE_PILL_HOVER = 0x2AFFFFFF;
+	public static final int NAMEPLATE_BG = 0xA40A0E16;
 	public static final int GLASS_CONTROL_BG = 0x12FFFFFF;
 	public static final int GLASS_CONTROL_HOVER = 0x20FFFFFF;
 	public static final int GLASS_SEGMENT_TRACK = 0x4807090D;
@@ -283,6 +287,45 @@ public final class BentoTheme {
 	public static void drawStatusDot(DrawContext context, int x, int y, int size, int color) {
 		int radius = Math.max(1, size / 2);
 		fillRoundedRect(context, x, y, size, size, radius, color);
+	}
+
+	/**
+	 * Draws a minimalist 14x14 wireframe cube icon representing a singleplayer world.
+	 */
+	public static void drawWorldIcon(DrawContext context, int cx, int cy, int color) {
+		// Outer square silhouette (soft rounded feel)
+		int left = cx - 6;
+		int top = cy - 6;
+		int right = cx + 6;
+		int bottom = cy + 6;
+
+		// Outer box
+		context.fill(left + 1, top, right, top + 1, color);
+		context.fill(left + 1, bottom, right, bottom + 1, color);
+		context.fill(left, top + 1, left + 1, bottom, color);
+		context.fill(right, top + 1, right + 1, bottom, color);
+
+		// Subtle inner horizon / cube strata lines
+		context.fill(left + 2, cy - 1, right - 1, cy, color);
+		context.fill(left + 4, cy - 3, right - 3, cy - 2, color);
+		context.fill(cx, cy - 1, cx + 1, bottom - 2, color);
+	}
+
+	/**
+	 * Draws a minimalist 14x14 globe icon representing multiplayer servers.
+	 */
+	public static void drawGlobeIcon(DrawContext context, int cx, int cy, int color) {
+		int r = 6;
+		// Circular outline approximated with crisp 1px horizontal/vertical segments
+		drawRoundedBorder(context, cx - r, cy - r, r * 2 + 1, r * 2 + 1, r, color);
+
+		// Equator line
+		context.fill(cx - r + 1, cy, cx + r, cy + 1, color);
+		// Central meridian
+		context.fill(cx, cy - r + 1, cx + 1, cy + r, color);
+		// Subtle latitude ticks
+		context.fill(cx - 4, cy - 3, cx + 5, cy - 2, withAlpha(color, 0.72f));
+		context.fill(cx - 4, cy + 3, cx + 5, cy + 4, withAlpha(color, 0.72f));
 	}
 
 	public static void drawSoftGlow(DrawContext context, int x, int y, int width, int height, int radius, float intensity) {
